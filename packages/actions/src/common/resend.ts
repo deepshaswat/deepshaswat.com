@@ -189,6 +189,86 @@ export const sendBroadcastNewsletter = async ({
   }
 };
 
+// Re-broadcast an already-published newsletter to the whole audience (same path as publish-now).
+export const resendNewsletter = async ({
+  post,
+  markdown,
+}: {
+  post: PostListType;
+  markdown: string;
+}) => {
+  if (!post.isNewsletter) {
+    return { error: "Post is not a newsletter" };
+  }
+  if (post.status !== "PUBLISHED") {
+    return { error: "Newsletter must be published first" };
+  }
+
+  return sendBroadcastNewsletter({
+    post,
+    sendData: { status: "PUBLISHED", publishDate: new Date().toISOString() },
+    markdown,
+  });
+};
+
+// Send a published newsletter directly to a specified list of individual email addresses.
+export const sendNewsletterToIndividuals = async ({
+  post,
+  markdown,
+  emails,
+}: {
+  post: PostListType;
+  markdown: string;
+  emails: string[];
+}) => {
+  if (!post.isNewsletter) {
+    return { error: "Post is not a newsletter" };
+  }
+  if (post.status !== "PUBLISHED") {
+    return { error: "Newsletter must be published first" };
+  }
+
+  const emailRegex = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+  const validEmails = emails
+    .map((email) => email.trim())
+    .filter((email) => emailRegex.test(email));
+
+  if (validEmails.length === 0) {
+    return { error: "No valid email addresses" };
+  }
+
+  let sent = 0;
+  let failed = 0;
+  const errors: string[] = [];
+
+  for (const email of validEmails) {
+    try {
+      // eslint-disable-next-line no-await-in-loop -- sequential sends respect Resend rate limits
+      const { error } = await resend.emails.send({
+        from: "Shaswat Deep <contact@mail.deepshaswat.com>",
+        to: email,
+        replyTo: "hi@deepshaswat.com",
+        subject: post.title,
+        react: NewsletterTemplate({ post, markdown }),
+      });
+
+      if (error) {
+        failed += 1;
+        errors.push(`${email}: ${error.message}`);
+      } else {
+        sent += 1;
+      }
+    } catch (err) {
+      failed += 1;
+      errors.push(
+        `${email}: ${err instanceof Error ? err.message : "Unknown error"}`,
+      );
+    }
+  }
+
+  return { success: true, sent, failed, errors };
+};
+
 interface AddContactToAudienceProps {
   email: string;
   firstName: string;

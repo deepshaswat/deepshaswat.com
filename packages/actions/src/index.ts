@@ -21,6 +21,8 @@ export {
   sendEmail,
   sendNewsletter,
   sendBroadcastNewsletter,
+  resendNewsletter,
+  sendNewsletterToIndividuals,
   addContactToAudience,
   updateContactAudience,
   deleteContactAudience,

@@ -307,4 +307,41 @@ async function publishPost(
   }
 }
 
+// Revert a post from PUBLISHED/SCHEDULED back to DRAFT and refresh all affected caches.
+export async function unpublishPost(postId: string) {
+  await authenticateUser();
+  try {
+    const existing = await prisma.post.findUnique({
+      where: { id: postId },
+      select: { status: true, postUrl: true },
+    });
+
+    if (!existing) {
+      return { error: "Post not found" };
+    }
+
+    if (existing.status === "DELETED") {
+      return { error: "Cannot unpublish a deleted post" };
+    }
+
+    const post = await prisma.post.update({
+      where: { id: postId },
+      data: { status: "DRAFT" },
+      include: { tags: true, author: true },
+    });
+
+    await invalidatePostCache("articles");
+    await invalidatePostCache("newsletters");
+    await invalidateBlogContentCache(existing.postUrl);
+    revalidatePath("/articles");
+    revalidatePath("/newsletter");
+    revalidatePath(`/${existing.postUrl}`);
+
+    return { post };
+  } catch (error) {
+    console.error("Error unpublishing post:", error);
+    return { error: "Error unpublishing post" };
+  }
+}
+
 export { createPost, updatePost, publishPost };
