@@ -70,6 +70,20 @@ vi.mock("@clerk/nextjs/server", () => ({
   ),
 }));
 
+// Mock the Redis client so the rate limiter (and any direct cache use) is inert
+// in tests — no real connection, no open handles — and never blocks or alters
+// action results (INCR returns 1 => always under limit).
+vi.mock("@repo/db/redis", () => {
+  const stub = {
+    incr: vi.fn().mockResolvedValue(1),
+    expire: vi.fn().mockResolvedValue(1),
+    get: vi.fn().mockResolvedValue(null),
+    set: vi.fn().mockResolvedValue("OK"),
+    del: vi.fn().mockResolvedValue(1),
+  };
+  return { getRedisClient: () => stub, default: () => stub };
+});
+
 // Mock window.matchMedia for components that use media queries
 Object.defineProperty(window, "matchMedia", {
   writable: true,

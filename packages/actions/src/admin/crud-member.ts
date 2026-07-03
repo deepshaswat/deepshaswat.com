@@ -11,6 +11,7 @@ import {
   deleteContactAudience,
   updateContactAudience,
 } from "../common/resend";
+import { checkRateLimit, getClientIp } from "../common/rate-limit";
 
 async function authenticateUser() {
   const sign = await SignedIn;
@@ -58,6 +59,12 @@ export async function totalMembers() {
 
 export async function createMember(member: Member) {
   // PUBLIC: called from the web subscribe form (no Clerk context) — must NOT require auth
+  // Rate-limit per IP to stop mass fake signups / Resend-audience pollution.
+  const ip = await getClientIp();
+  const { allowed } = await checkRateLimit(`subscribe:${ip}`, 10, 60 * 60);
+  if (!allowed) {
+    throw new Error("Too many requests. Please try again later.");
+  }
   try {
     const existingMember = await prisma.member.findUnique({
       where: { email: member.email },
@@ -106,6 +113,12 @@ export async function createMember(member: Member) {
 
 export async function unsubscribeMember(email: string) {
   // PUBLIC: called from the web unsubscribe form (no Clerk context) — must NOT require auth
+  // Rate-limit per IP to stop mass/abusive unsubscribe attempts.
+  const ip = await getClientIp();
+  const { allowed } = await checkRateLimit(`unsubscribe:${ip}`, 10, 60 * 60);
+  if (!allowed) {
+    throw new Error("Too many requests. Please try again later.");
+  }
   try {
     const existingMember = await prisma.member.findUnique({
       where: { email },
