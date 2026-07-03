@@ -9,12 +9,10 @@ import {
   Mail,
   Send,
   Calendar,
-  BriefcaseBusiness,
   Sailboat,
   Star,
   Clapperboard,
   GraduationCap,
-  Handshake,
   CandlestickChart,
 } from "lucide-react";
 import { Button } from "../../ui/button";

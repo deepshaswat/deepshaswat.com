@@ -108,13 +108,12 @@ interface UploadResponse {
 // has a `styles` object, and recurse into children before handing content to
 // the editor. Read-only rendering tolerates the raw shape, but the editor does
 // not — see the sanitisation used by the working stockbook editor.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- BlockNote content is dynamically typed JSON
+/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-return -- BlockNote blocks are dynamically typed JSON; props/children aren't statically narrowable here */
 function sanitizeBlock(block: any): any {
   if (!block || typeof block !== "object") return block;
   // eslint-disable-next-line @typescript-eslint/no-unused-vars -- id intentionally dropped
   const { id, ...rest } = block;
   if (Array.isArray(rest.content)) {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- BlockNote inline content
     rest.content = rest.content.map((item: any) =>
       item && item.type === "text" && !item.styles
         ? { ...item, styles: {} }
@@ -122,11 +121,11 @@ function sanitizeBlock(block: any): any {
     );
   }
   if (Array.isArray(rest.children)) {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- recursive sanitisation
     rest.children = rest.children.map((child: any) => sanitizeBlock(child));
   }
   return rest;
 }
+/* eslint-enable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-return -- re-enable strict any-safety after BlockNote block sanitisation */
 
 // Safely parse JSON content, returning undefined if invalid
 function parseInitialContent(

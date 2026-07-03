@@ -6,7 +6,7 @@ import React from "react";
 const { mockEditor } = vi.hoisted(() => ({
   mockEditor: {
     topLevelBlocks: [] as any[],
-    blocksToMarkdownLossy: vi.fn(async () => "Default markdown content"),
+    blocksToMarkdownLossy: vi.fn(() => "Default markdown content"),
   },
 }));
 
@@ -355,7 +355,7 @@ describe("Block Type Conversion", () => {
     it("should convert table block to HTML table", async () => {
       const tableBlock = [{ type: "table", props: {} }];
       mockEditor.topLevelBlocks = tableBlock;
-      mockEditor.blocksToMarkdownLossy.mockResolvedValue(
+      mockEditor.blocksToMarkdownLossy.mockReturnValue(
         "| Col1 | Col2 |\n| --- | --- |\n| A | B |",
       );
 
@@ -379,7 +379,7 @@ describe("Block Type Conversion", () => {
     it("should handle table with empty rows", async () => {
       const tableBlock = [{ type: "table", props: {} }];
       mockEditor.topLevelBlocks = tableBlock;
-      mockEditor.blocksToMarkdownLossy.mockResolvedValue("| | |\n| --- |\n");
+      mockEditor.blocksToMarkdownLossy.mockReturnValue("| | |\n| --- |\n");
 
       let capturedMarkdown = "";
       render(
@@ -410,7 +410,7 @@ describe("Block Type Conversion", () => {
         },
       ];
       mockEditor.topLevelBlocks = paragraphBlock;
-      mockEditor.blocksToMarkdownLossy.mockResolvedValue("Centered text");
+      mockEditor.blocksToMarkdownLossy.mockReturnValue("Centered text");
 
       let capturedMarkdown = "";
       render(
@@ -439,7 +439,7 @@ describe("Block Type Conversion", () => {
         },
       ];
       mockEditor.topLevelBlocks = paragraphBlock;
-      mockEditor.blocksToMarkdownLossy.mockResolvedValue("Colored text");
+      mockEditor.blocksToMarkdownLossy.mockReturnValue("Colored text");
 
       let capturedMarkdown = "";
       render(
@@ -469,7 +469,7 @@ describe("Block Type Conversion", () => {
         },
       ];
       mockEditor.topLevelBlocks = quoteBlock;
-      mockEditor.blocksToMarkdownLossy.mockResolvedValue("> This is a quote");
+      mockEditor.blocksToMarkdownLossy.mockReturnValue("> This is a quote");
 
       let capturedMarkdown = "";
       render(
@@ -499,7 +499,7 @@ describe("Block Type Conversion", () => {
         },
       ];
       mockEditor.topLevelBlocks = codeBlock;
-      mockEditor.blocksToMarkdownLossy.mockResolvedValue(
+      mockEditor.blocksToMarkdownLossy.mockReturnValue(
         "```javascript\nconst x = 1;\n```",
       );
 
@@ -527,7 +527,7 @@ describe("Block Type Conversion", () => {
         },
       ];
       mockEditor.topLevelBlocks = paragraphBlock;
-      mockEditor.blocksToMarkdownLossy.mockResolvedValue("Simple heading");
+      mockEditor.blocksToMarkdownLossy.mockReturnValue("Simple heading");
 
       let capturedMarkdown = "";
       render(

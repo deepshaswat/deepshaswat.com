@@ -50,6 +50,7 @@ export function NewsletterMarkdown({
   });
 
   useEffect(() => {
+    /* eslint-disable @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/require-await -- BlockNote 0.47 blocks are dynamically typed JSON (block.props/type aren't statically narrowable) and blocksToMarkdownLossy is synchronous, so this conversion loop needs no await */
     const getMarkdown = async (): Promise<void> => {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any -- custom block props aren't narrowed by the 0.47 block union
       const blocks = editor.topLevelBlocks as any[];
@@ -135,8 +136,7 @@ export function NewsletterMarkdown({
             break;
           }
           case "table": {
-            // eslint-disable-next-line no-await-in-loop -- blocks must be processed sequentially for correct ordering
-            const tableContent = await editor.blocksToMarkdownLossy([block]);
+            const tableContent = editor.blocksToMarkdownLossy([block]);
             // Convert markdown table to HTML table with proper styling
             const rows = tableContent
               .split("\n")
@@ -172,8 +172,7 @@ export function NewsletterMarkdown({
           }
           default: {
             // Handle default blocks with their alignment and formatting
-            // eslint-disable-next-line no-await-in-loop -- blocks must be processed sequentially for correct ordering
-            const defaultMarkdown = await editor.blocksToMarkdownLossy([block]);
+            const defaultMarkdown = editor.blocksToMarkdownLossy([block]);
 
             // Type assertion for block props
             interface BlockProps {
@@ -248,6 +247,7 @@ export function NewsletterMarkdown({
 
       onMarkdownChange?.(markdownContent);
     };
+    /* eslint-enable @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/require-await -- re-enable strict any-safety and require-await after BlockNote block conversion */
 
     void getMarkdown();
   }, [editor, content, onMarkdownChange]);
