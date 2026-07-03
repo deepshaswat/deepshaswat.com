@@ -67,7 +67,7 @@
     ]
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=20"
   },
   "packageManager": "yarn@1.22.22",
   "workspaces": [
@@ -111,7 +111,7 @@
     "react-social-icons": "^6.17.0",
     "rehype-raw": "^7.0.0",
     "remark-gfm": "^4.0.0",
-    "resend": "4.8.0",
+    "resend": "6.17.0",
     "sonner": "^1.4.41",
     "supertest": "^7.0.0",
     "typescript": "^5.5.4",
