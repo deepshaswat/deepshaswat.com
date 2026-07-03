@@ -1,16 +1,17 @@
 "use server";
 
 import prisma from "@repo/db/client";
-import { SignedIn } from "@clerk/nextjs";
+import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 
 // Import your validation schema
 import { tagSchema, updateTagSchema } from "@repo/schema";
 import { Tags } from "../common/types";
 
+// Real authorization for tag mutations: Clerk v6 auth() yields the signed-in userId (called only by mutations)
 async function authenticateUser() {
-  const sign = await SignedIn;
-  if (!sign) {
+  const { userId } = await auth();
+  if (!userId) {
     redirect("/sign-in");
   }
 }
@@ -210,6 +211,12 @@ async function updateTagAction(data: UpdateTagInterface) {
 async function deleteTagAction(slug: string) {
   await authenticateUser();
   try {
+    // Remove TagOnPost join rows before deleting the tag so none dangle with a null tag (mirrors updatePost cleanup)
+    const tag = await prisma.tag.findUnique({ where: { slug } });
+    if (tag) {
+      await prisma.tagOnPost.deleteMany({ where: { tagId: tag.id } });
+    }
+
     await prisma.tag.delete({
       where: { slug },
     });
@@ -219,7 +226,6 @@ async function deleteTagAction(slug: string) {
     console.error("Failed to delete tag:", error);
     throw new Error("Failed to delete tag");
   }
-  return false;
 }
 
 export {

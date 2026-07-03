@@ -40,8 +40,9 @@ export default function ImportMembersComponent({
             email: values[headers.indexOf("email")]?.trim(),
             firstName: values[headers.indexOf("first_name")]?.trim(),
             lastName: values[headers.indexOf("last_name")]?.trim(),
+            // Blank/missing subscribed_to defaults to subscribed; only an explicit "false" unsubscribes
             unsubscribed:
-              values[headers.indexOf("subscribed_to")]?.trim().toLowerCase() !==
+              values[headers.indexOf("subscribed_to")]?.trim().toLowerCase() ===
               "false",
           };
         })
@@ -69,8 +70,9 @@ export default function ImportMembersComponent({
             email: values[headers.indexOf("email")]?.trim(),
             firstName: values[headers.indexOf("first_name")]?.trim() || "",
             lastName: values[headers.indexOf("last_name")]?.trim() || "",
+            // Blank/missing subscribed_to defaults to subscribed; only an explicit "false" unsubscribes
             unsubscribed:
-              values[headers.indexOf("subscribed_to")]?.trim().toLowerCase() !==
+              values[headers.indexOf("subscribed_to")]?.trim().toLowerCase() ===
               "false",
             note: "",
             openRate: "N/A",
@@ -84,8 +86,11 @@ export default function ImportMembersComponent({
       // Start import in background
       await importMembers(members)
         .then((response) => {
-          if (response.error) {
-            toast.error("Failed to import members");
+          // Partial-failure aware: importMembers now always resolves with a summary
+          if (response.failed > 0) {
+            toast.error(
+              `Imported ${response.count} members, ${response.failed} failed`,
+            );
           } else {
             toast.success(`Imported ${response.count} members successfully`);
           }

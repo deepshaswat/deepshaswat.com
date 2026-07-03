@@ -3,6 +3,9 @@
 import { getRedisClient } from "@repo/db/redis";
 import { PostListType } from "../common/types";
 
+// Fix: bound every cached key with a 24h TTL so a missed/failed del() self-heals instead of serving a stale value forever.
+const CACHE_TTL_SECONDS = 60 * 60 * 24;
+
 // Articles and Featured Posts
 export async function getArticlesCount(): Promise<number | null> {
   try {
@@ -18,7 +21,12 @@ export async function getArticlesCount(): Promise<number | null> {
 export async function setArticlesCount(count: number): Promise<void> {
   try {
     const redis = getRedisClient();
-    await redis.set("articles_count", count.toString());
+    await redis.set(
+      "articles_count",
+      count.toString(),
+      "EX",
+      CACHE_TTL_SECONDS,
+    );
   } catch (error) {
     console.error("Error setting articles count in Redis:", error);
   }
@@ -43,7 +51,12 @@ export async function setArticlesPosts(
 ): Promise<void> {
   try {
     const redis = getRedisClient();
-    await redis.set(`${option}_posts`, JSON.stringify(posts));
+    await redis.set(
+      `${option}_posts`,
+      JSON.stringify(posts),
+      "EX",
+      CACHE_TTL_SECONDS,
+    );
   } catch (error) {
     console.error(`Error setting ${option} posts in Redis:`, error);
   }
@@ -69,7 +82,12 @@ export async function setBlogContent(
 ): Promise<void> {
   try {
     const redis = getRedisClient();
-    await redis.set(`blog_content_${postUrl}`, JSON.stringify(post));
+    await redis.set(
+      `blog_content_${postUrl}`,
+      JSON.stringify(post),
+      "EX",
+      CACHE_TTL_SECONDS,
+    );
   } catch (error) {
     console.error("Error setting blog content in Redis:", error);
   }
@@ -90,7 +108,12 @@ export async function getNewslettersCount(): Promise<number | null> {
 export async function setNewslettersCount(count: number): Promise<void> {
   try {
     const redis = getRedisClient();
-    await redis.set("newsletters_count", count.toString());
+    await redis.set(
+      "newsletters_count",
+      count.toString(),
+      "EX",
+      CACHE_TTL_SECONDS,
+    );
   } catch (error) {
     console.error("Error setting newsletters count in Redis:", error);
   }
@@ -112,7 +135,12 @@ export async function setNewslettersPosts(
 ): Promise<void> {
   try {
     const redis = getRedisClient();
-    await redis.set("newsletters_posts", JSON.stringify(posts));
+    await redis.set(
+      "newsletters_posts",
+      JSON.stringify(posts),
+      "EX",
+      CACHE_TTL_SECONDS,
+    );
   } catch (error) {
     console.error("Error setting newsletter posts in Redis:", error);
   }

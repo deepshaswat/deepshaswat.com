@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import prisma from "@repo/db/client";
+import { invalidatePostCache, invalidateBlogContentCache } from "@repo/actions";
 
 // Mark this route as dynamic
 export const dynamic = "force-dynamic";
@@ -15,7 +17,14 @@ const cronError = (message: string, err?: unknown): void => {
   console.error(`[CRON:PUBLISH:ERROR] ${message}`, err ?? "");
 };
 
-export async function GET(_request: Request): Promise<NextResponse> {
+export async function GET(request: Request): Promise<NextResponse> {
+  // Authenticate the way Vercel Cron does: reject anything missing the shared secret.
+  if (
+    request.headers.get("authorization") !== `Bearer ${process.env.CRON_SECRET}`
+  ) {
+    return new NextResponse("Unauthorized", { status: 401 });
+  }
+
   try {
     cronLog("Starting scheduled post publishing check...");
 
@@ -35,7 +44,8 @@ export async function GET(_request: Request): Promise<NextResponse> {
     cronLog(`Current UTC time: ${utcNow.toISOString()}`);
     cronLog(`Current Local time: ${now.toString()}`);
 
-    // Find all scheduled posts where publishDate is in the past
+    // Find all scheduled posts where publishDate is in the past.
+    // Select postUrl + isNewsletter so their caches can be invalidated below.
     const postsToPublish = await prisma.post.findMany({
       where: {
         status: "SCHEDULED",
@@ -45,26 +55,14 @@ export async function GET(_request: Request): Promise<NextResponse> {
       },
       select: {
         id: true,
-        title: true,
-        publishDate: true,
+        postUrl: true,
+        isNewsletter: true,
       },
     });
 
-    cronLog(
-      `Found ${postsToPublish.length} posts to publish: ${JSON.stringify(postsToPublish, null, 2)}`,
-    );
+    cronLog(`Found ${postsToPublish.length} posts to publish`);
 
     if (postsToPublish.length > 0) {
-      // Log each post's publish date comparison
-      postsToPublish.forEach((post) => {
-        if (post.publishDate) {
-          cronLog(`Post "${post.title}":
-            Publish Date (UTC): ${post.publishDate.toISOString()}
-            Current Time (UTC): ${utcNow.toISOString()}
-            Should Publish: ${post.publishDate <= utcNow}`);
-        }
-      });
-
       const updateResult = await prisma.post.updateMany({
         where: {
           id: {
@@ -77,11 +75,23 @@ export async function GET(_request: Request): Promise<NextResponse> {
         },
       });
 
+      // Invalidate caches so newly-published posts actually appear on the site.
+      await invalidatePostCache("articles");
+      await invalidatePostCache("newsletters");
+      await Promise.all(
+        postsToPublish.map((post) => invalidateBlogContentCache(post.postUrl)),
+      );
+      postsToPublish.forEach((post) => {
+        revalidatePath(`/${post.postUrl}`);
+      });
+      revalidatePath("/articles");
+      revalidatePath("/newsletter");
+
       cronLog(`Successfully published ${updateResult.count} scheduled posts`);
       return NextResponse.json({
         success: true,
         message: `Published ${updateResult.count} posts`,
-        posts: postsToPublish,
+        count: updateResult.count,
       });
     }
     cronLog("No scheduled posts found to publish");

@@ -63,7 +63,7 @@ function PublishDialog({
   const totalMembers = useRecoilValue(totalMembersState);
 
   const postId = useRecoilValue(postIdState);
-  const post = useRecoilValue(postDataState);
+  const [post, setPostData] = useRecoilState(postDataState);
   const currentPost = useRecoilValue(postState);
 
   // Compute merged values from post (can be null) and currentPost (fallback)
@@ -179,6 +179,15 @@ function PublishDialog({
   useEffect(() => {
     setIsFirstDialogOpen(value);
   }, [value]);
+
+  // On dialog open (right after the pre-publish save resolves) refresh the snapshot's content from the live editor state so the newsletter emails the just-saved content.
+  useEffect(() => {
+    if (value && currentPost.content) {
+      setPostData((prev) =>
+        prev ? { ...prev, content: currentPost.content } : prev,
+      );
+    }
+  }, [value, currentPost.content, setPostData]);
 
   useEffect(() => {
     onOpenChange(isFirstDialogOpen);

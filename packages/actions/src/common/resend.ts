@@ -4,6 +4,7 @@ import { Resend } from "resend";
 import { EmailTemplate, NewsletterTemplate } from "./email-template";
 import { PostListType } from "./types";
 import { createEmailSendRecord } from "../admin/email-analytics";
+import prisma from "@repo/db/client";
 
 const resendApiKey = process.env.RESEND_API_KEY;
 
@@ -59,7 +60,8 @@ export const sendNewsletter = async ({
 }: SendNewsletterProps) => {
   let sendDate;
   if (sendData.status === "PUBLISHED") {
-    sendDate = new Date(Date.now() + 100 * 60).toISOString();
+    // Fix: 100*60 ms was only 6s; schedule 1 minute out so the "send now" case is valid.
+    sendDate = new Date(Date.now() + 60 * 1000).toISOString();
   } else {
     sendDate = new Date(sendData.publishDate).toISOString();
   }
@@ -104,21 +106,24 @@ export const sendBroadcastNewsletter = async ({
 }: SendNewsletterProps) => {
   let sendDate;
   if (sendData.status === "PUBLISHED") {
-    sendDate = new Date(Date.now() + 100 * 60).toISOString();
+    // Fix: 100*60 ms was only 6s; schedule 1 minute out so the "send now" case is valid.
+    sendDate = new Date(Date.now() + 60 * 1000).toISOString();
   } else {
     sendDate = new Date(sendData.publishDate).toISOString();
   }
 
   try {
-    // Get audience contact count for tracking
+    // Fix: store the REAL subscribed-member count instead of a hardcoded 100 (audiences.get exposes no count).
     let recipientCount = 0;
     try {
-      const { data: audienceData } = await resend.audiences.get(audienceId);
-      // Estimate based on contacts - actual count may differ
-      recipientCount = 100; // Default estimate, Resend doesn't expose count directly
+      recipientCount = await prisma.member.count({
+        where: { unsubscribed: false },
+      });
     } catch (e) {
-      console.warn("Could not fetch audience count:", e);
+      console.warn("Could not count subscribed members:", e);
     }
+    // Guard against 0/undefined so stored emailsSent stays a sensible analytics denominator.
+    if (!recipientCount || recipientCount < 1) recipientCount = 1;
 
     // Resend limits the broadcast `name` field to 70 characters, so cap it.
     // The name is only an internal label in the Resend dashboard, not shown to

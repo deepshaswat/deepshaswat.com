@@ -21,7 +21,6 @@ export async function fetchAllPostsCount(
   postOption: string,
   tagOption: string,
 ) {
-  // await authenticateUser();
   // modify for based on postOption and tagOption
   if (postOption === "all-posts") {
     const posts = await prisma.post.count();
@@ -59,7 +58,6 @@ export async function fetchAllPostsCount(
 }
 
 export async function fetchPublishedPostsCount(postOption: string) {
-  // await authenticateUser();
   // modify for based on postOption and tagOption
   if (postOption === "all-posts") {
     const posts = await prisma.post.count();
@@ -97,7 +95,6 @@ export async function fetchAllPosts(
   tagOption: string,
   pageNumber: number,
 ) {
-  //  await authenticateUser();
   const pageSize = 10;
   const offset = pageNumber * pageSize;
 
@@ -187,8 +184,6 @@ export async function fetchAllPosts(
 }
 
 export async function fetchPublishedPosts(postOption: string) {
-  // await authenticateUser();
-
   if (postOption === "featured-posts") {
     const posts = await prisma.post.findMany({
       where: {
@@ -244,7 +239,6 @@ export async function fetchPublishedPostsPaginated(
   postOption: string,
   pageNumber: number,
 ) {
-  // await authenticateUser();
   const pageSize = 10;
   const offset = pageNumber * pageSize;
 
@@ -306,7 +300,6 @@ export async function fetchPublishedPostsPaginated(
 }
 
 export async function fetchPostById(id: string) {
-  // await authenticateUser();
   const post = await prisma.post.findUnique({
     where: { id },
     include: {
@@ -319,9 +312,10 @@ export async function fetchPostById(id: string) {
 }
 
 export async function fetchPostByPostUrl(postUrl: string) {
-  // await authenticateUser();
-  const post = await prisma.post.findUnique({
-    where: { postUrl },
+  // Public web reader: only expose PUBLISHED posts. Use findFirst because status is non-unique
+  // (findUnique rejects non-unique fields in where); returns null for drafts/scheduled/archived/deleted.
+  const post = await prisma.post.findFirst({
+    where: { postUrl, status: "PUBLISHED" },
     include: {
       tags: true,
       author: true,

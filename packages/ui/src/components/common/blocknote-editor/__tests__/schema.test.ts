@@ -23,12 +23,14 @@ vi.mock("@blocknote/core", () => ({
   },
 }));
 
-// Mock blocks
+// Mock blocks. In @blocknote 0.47 the custom blocks are factories — schema.ts
+// calls Youtube()/Markdown()/Callout()/Divider() — so the mocks must be
+// functions returning the block spec, not plain objects.
 vi.mock("../blocks", () => ({
-  Divider: { type: "divider" },
-  Youtube: { type: "youtube" },
-  Callout: { type: "callout" },
-  Markdown: { type: "markdown" },
+  Divider: vi.fn(() => ({ type: "divider" })),
+  Youtube: vi.fn(() => ({ type: "youtube" })),
+  Callout: vi.fn(() => ({ type: "callout" })),
+  Markdown: vi.fn(() => ({ type: "markdown" })),
 }));
 
 import { blocknoteSchema, BlockNoteEditorType } from "../schema";

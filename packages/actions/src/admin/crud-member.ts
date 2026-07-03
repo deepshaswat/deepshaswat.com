@@ -2,6 +2,7 @@
 
 import prisma from "@repo/db/client";
 import { SignedIn } from "@clerk/nextjs";
+import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 
 import { Member, MemberInput } from "../common/types";
@@ -19,23 +20,34 @@ async function authenticateUser() {
 }
 
 export async function importMembers(members: MemberInput[]) {
-  await authenticateUser();
-  let count = 0;
-  try {
-    for (const member of members) {
+  // ADMIN-only: require an authenticated Clerk user
+  const { userId } = await auth();
+  if (!userId) redirect("/sign-in");
+
+  let imported = 0;
+  let failed = 0;
+  const errors: string[] = [];
+
+  // Import each row independently so one bad row can't abort the whole import
+  for (const member of members) {
+    try {
       await createMember(member as Member);
-      count++;
+      imported++;
+    } catch (error) {
+      failed++;
+      const message = error instanceof Error ? error.message : "Unknown error";
+      errors.push(`${member.email}: ${message}`);
+      console.error(`Error importing member ${member.email}:`, error);
     }
-    return {
-      success: "Members imported successfully",
-      count: count,
-    };
-  } catch (error) {
-    console.error("Error importing members:", error);
-    return {
-      error: "Error importing members",
-    };
   }
+
+  return {
+    success: true,
+    imported,
+    failed,
+    errors,
+    count: imported, // backward-compatible with callers reading response.count
+  };
 }
 
 export async function totalMembers() {
@@ -45,7 +57,7 @@ export async function totalMembers() {
 }
 
 export async function createMember(member: Member) {
-  // await authenticateUser();
+  // PUBLIC: called from the web subscribe form (no Clerk context) — must NOT require auth
   try {
     const existingMember = await prisma.member.findUnique({
       where: { email: member.email },
@@ -93,7 +105,7 @@ export async function createMember(member: Member) {
 }
 
 export async function unsubscribeMember(email: string) {
-  // await authenticateUser();
+  // PUBLIC: called from the web unsubscribe form (no Clerk context) — must NOT require auth
   try {
     const existingMember = await prisma.member.findUnique({
       where: { email },
@@ -114,6 +126,9 @@ export async function unsubscribeMember(email: string) {
       }
       return existingMember;
     }
+
+    // Member/email not found — return a consistent value instead of undefined
+    return { error: "Member not found" };
   } catch (error) {
     console.error("Error unsubscribing member:", error);
     return {
@@ -123,7 +138,9 @@ export async function unsubscribeMember(email: string) {
 }
 
 export async function deleteMember(id: string) {
-  await authenticateUser();
+  // ADMIN-only: require an authenticated Clerk user
+  const { userId } = await auth();
+  if (!userId) redirect("/sign-in");
   try {
     const existingMember = await prisma.member.findUnique({
       where: { id },
@@ -230,7 +247,9 @@ export async function fetchMembers({
   search: string;
   filters?: MemberFilters;
 }) {
-  await authenticateUser();
+  // ADMIN-only: require an authenticated Clerk user
+  const { userId } = await auth();
+  if (!userId) redirect("/sign-in");
 
   const offset = pageNumber * pageSize;
 
@@ -418,7 +437,9 @@ export async function fetchMemberDetails(id: string): Promise<Member | null> {
 }
 
 export async function updateMember(id: string, member: Member) {
-  await authenticateUser();
+  // ADMIN-only: require an authenticated Clerk user
+  const { userId } = await auth();
+  if (!userId) redirect("/sign-in");
   try {
     await prisma.member.update({
       where: { id },

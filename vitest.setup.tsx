@@ -54,6 +54,22 @@ vi.mock("next/link", () => ({
   ),
 }));
 
+// Mock Clerk server-side auth. Server actions now call auth()/currentUser from
+// "@clerk/nextjs/server", which pulls in `server-only` and throws under the jsdom
+// test environment; this returns an authenticated stub so action tests run.
+vi.mock("@clerk/nextjs/server", () => ({
+  auth: vi.fn(() => Promise.resolve({ userId: "test-user-id" })),
+  currentUser: vi.fn(() =>
+    Promise.resolve({
+      id: "test-user-id",
+      firstName: "Test",
+      lastName: "User",
+      emailAddresses: [{ emailAddress: "test@example.com" }],
+      imageUrl: "",
+    }),
+  ),
+}));
+
 // Mock window.matchMedia for components that use media queries
 Object.defineProperty(window, "matchMedia", {
   writable: true,

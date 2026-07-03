@@ -52,7 +52,16 @@ export function EditContentPost({
   const [isFeatureFileUploadOpen, setIsFeatureFileUploadOpen] = useState(false);
   const [abortController, setAbortController] =
     useState<AbortController | null>(null);
-  const [tags, setTags] = useState<Tags[]>([]);
+  // Seed tags synchronously from the server-fetched post so postState.tags is never transiently empty (prevents a Save-before-tag-load wipe).
+  const [tags, setTags] = useState<Tags[]>(() =>
+    initialPost.tags.map((tagOnPost) => ({
+      id: tagOnPost.tagId,
+      slug: "",
+      description: "",
+      imageUrl: "",
+      posts: [],
+    })),
+  );
   const [, setSelectedTags] = useRecoilState(selectedTagsState);
 
   const resetState = (): void => {
@@ -151,6 +160,8 @@ export function EditContentPost({
 
   const handleEditorContentChange = (content: string): void => {
     setPost((prev) => ({ ...prev, content }));
+    // Mirror edits into the publish/newsletter snapshot (postDataState) so a sent newsletter uses the latest content, not the mount-time snapshot.
+    setPostFull((prev) => (prev ? { ...prev, content } : prev));
   };
 
   const toggleSidebar = (): void => {

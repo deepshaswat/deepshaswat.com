@@ -1,6 +1,6 @@
 "use server";
 
-import { SignedIn } from "@clerk/nextjs";
+import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 
@@ -13,8 +13,10 @@ import {
 } from "../web/redis-client";
 
 async function authenticateUser() {
-  const sign = await SignedIn;
-  if (!sign) {
+  // Use Clerk's server-side auth() so unauthenticated requests actually redirect
+  // (the old `await SignedIn` awaited a React component and was always truthy).
+  const { userId } = await auth();
+  if (!userId) {
     redirect("/sign-in");
   }
 }
@@ -79,13 +81,6 @@ async function createPost(data: PostType) {
       });
     }
 
-    await prisma.tagOnPost.findMany({
-      where: {
-        postId: newPost.id,
-        tagId: { in: data.tags.map((tag) => tag.id) },
-      },
-    });
-
     const updatedPost = await prisma.post.findUnique({
       where: { id: newPost.id },
       include: { tags: true },
@@ -95,9 +90,13 @@ async function createPost(data: PostType) {
       if (updatedPost.isNewsletter) {
         revalidatePath("/newsletter");
         await invalidatePostCache("newsletters");
+        // Also invalidate the articles list so a reclassified post doesn't linger there.
+        await invalidatePostCache("articles");
       } else {
         revalidatePath("/articles");
         await invalidatePostCache("articles");
+        // Also invalidate the newsletters list so a reclassified post doesn't linger there.
+        await invalidatePostCache("newsletters");
       }
       await invalidateBlogContentCache(updatedPost.postUrl);
     }
@@ -155,6 +154,14 @@ async function updatePost(data: PostType, postId: string) {
       return { error: "Post URL already exists" };
     }
 
+    // Capture the current slug before updating so we can invalidate the OLD
+    // url's cache if the slug changes below.
+    const currentPost = await prisma.post.findUnique({
+      where: { id: postId },
+      select: { postUrl: true },
+    });
+    const oldPostUrl = currentPost?.postUrl;
+
     await prisma.tagOnPost.deleteMany({
       where: { postId },
     });
@@ -197,13 +204,6 @@ async function updatePost(data: PostType, postId: string) {
       });
     }
 
-    await prisma.tagOnPost.findMany({
-      where: {
-        postId: updatedPost.id,
-        tagId: { in: post.tags.map((tag) => tag.id) },
-      },
-    });
-
     const finalUpdatedPost = await prisma.post.findUnique({
       where: { id: updatedPost.id },
       include: { tags: true },
@@ -213,12 +213,23 @@ async function updatePost(data: PostType, postId: string) {
       if (finalUpdatedPost.isNewsletter) {
         revalidatePath("/newsletter");
         await invalidatePostCache("newsletters");
+        // Also invalidate the articles list so a reclassified post doesn't linger there.
+        await invalidatePostCache("articles");
       } else {
         revalidatePath("/articles");
         await invalidatePostCache("articles");
+        // Also invalidate the newsletters list so a reclassified post doesn't linger there.
+        await invalidatePostCache("newsletters");
       }
       revalidatePath(`/${finalUpdatedPost.postUrl}`);
       await invalidateBlogContentCache(finalUpdatedPost.postUrl);
+    }
+
+    // If the slug changed, invalidate the OLD url so stale content doesn't
+    // linger at the previous path.
+    if (oldPostUrl && oldPostUrl !== updatedPost.postUrl) {
+      await invalidateBlogContentCache(oldPostUrl);
+      revalidatePath(`/${oldPostUrl}`);
     }
 
     return { post: finalUpdatedPost, success: true };
@@ -277,9 +288,13 @@ async function publishPost(
       if (publishType === "newsletter") {
         revalidatePath("/newsletter");
         await invalidatePostCache("newsletters");
+        // Also invalidate the articles list so a reclassified post doesn't linger there.
+        await invalidatePostCache("articles");
       } else {
         revalidatePath("/articles");
         await invalidatePostCache("articles");
+        // Also invalidate the newsletters list so a reclassified post doesn't linger there.
+        await invalidatePostCache("newsletters");
       }
       revalidatePath(`/${updatedPost.postUrl}`);
       await invalidateBlogContentCache(updatedPost.postUrl);

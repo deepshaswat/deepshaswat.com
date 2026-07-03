@@ -4,6 +4,8 @@ import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 const isPublicRoute = createRouteMatcher([
   "/sign-in(.*)",
   "/api/cron/publish-scheduled",
+  // Svix-signed Resend webhooks authenticate via signature, not Clerk.
+  "/api/webhooks/resend(.*)",
 ]);
 
 export default clerkMiddleware(async (auth, request) => {

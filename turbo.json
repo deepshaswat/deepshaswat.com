@@ -13,7 +13,8 @@
         "AWS_S3_BUCKET_NAME",
         "GCP_PROJECT_ID",
         "GCP_LOCATION",
-        "RESEND_WEBHOOK_SECRET"
+        "RESEND_WEBHOOK_SECRET",
+        "CRON_SECRET"
       ]
     },
     "lint": {},
