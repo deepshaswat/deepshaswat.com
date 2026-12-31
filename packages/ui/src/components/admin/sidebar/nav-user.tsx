@@ -9,7 +9,7 @@ import {
   Monitor,
   UserCog,
 } from "lucide-react";
-import { SignedIn, UserButton, useUser, useClerk } from "@clerk/nextjs";
+import { Show, UserButton, useUser, useClerk } from "@clerk/nextjs";
 import { useTheme } from "next-themes";
 import { Avatar, AvatarFallback, AvatarImage } from "../../ui/avatar";
 import {
@@ -190,7 +190,7 @@ function NavUserContent({
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuItem className="cursor-pointer">
-              <SignedIn>
+              <Show when="signed-in">
                 <div className="flex w-full items-center">
                   <LogOut className="mr-2 h-4 w-4" />
                   <span className="flex-1">Sign out</span>
@@ -202,7 +202,7 @@ function NavUserContent({
                     }}
                   />
                 </div>
-              </SignedIn>
+              </Show>
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

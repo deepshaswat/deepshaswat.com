@@ -7,9 +7,9 @@ export const dynamic = "force-dynamic";
 export default async function TagSlugPage({
   params,
 }: {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }): Promise<JSX.Element> {
-  const { slug } = params;
+  const { slug } = await params;
   const tag = await fetchTagDetails(slug);
 
   if (tag === null) {

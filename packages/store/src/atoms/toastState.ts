@@ -1,4 +1,4 @@
-import { atom } from "recoil";
+import { atom } from "../atom";
 
 export const showToastState = atom({
   key: "showToastState",

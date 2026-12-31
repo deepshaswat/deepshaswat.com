@@ -74,7 +74,7 @@ apps/admin/
 │   ├── editor/                 # Editor components
 │   ├── posts/                  # Post management UI
 │   └── tags/                   # Tag management UI
-└── middleware.ts               # Auth middleware
+└── proxy.ts                    # Sign-in check for every request
 ```
 
 ## Restrictions

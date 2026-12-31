@@ -2,12 +2,11 @@
 
 import { useEffect, useState, useTransition } from "react";
 import Head from "next/head";
-import { useRecoilState } from "recoil";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { z } from "zod";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
-import { showToastEmailState } from "@repo/store";
+import { showToastEmailState, useRecoilState } from "@repo/store";
 import { ContactSchema } from "@repo/schema";
 import { contact } from "@repo/actions";
 import { Base } from "../posts/base-static";

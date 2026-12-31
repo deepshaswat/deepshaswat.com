@@ -2,10 +2,10 @@ import EditPostComponent from "../../../_components/crud-posts/edit-post-compone
 
 export const dynamic = "force-dynamic";
 
-export default function EditorPage({
+export default async function EditorPage({
   params,
 }: {
-  params: { id: string };
-}): JSX.Element {
-  return <EditPostComponent params={params} />;
+  params: Promise<{ id: string }>;
+}): Promise<JSX.Element> {
+  return <EditPostComponent params={await params} />;
 }

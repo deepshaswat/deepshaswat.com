@@ -9,12 +9,13 @@ import {
   postDataState,
   tagsState,
   selectedTagsState,
+  useResetRecoilState,
+  useRecoilState,
 } from "@repo/store";
 import { UploadComponent } from "@repo/ui";
 import axios from "axios";
 import dynamic from "next/dynamic";
 import React, { useEffect, useState } from "react";
-import { useResetRecoilState, useRecoilState } from "recoil";
 import { MetadataSidebar } from "./metadata-sidebar";
 import { NavBarPost } from "./navbar-post";
 

@@ -37,7 +37,6 @@ export * from "./components/ui/multi-select-single";
 export * from "./components/ui/command";
 export * from "./components/single-image-dropzone";
 export * from "./components/upload-image-component";
-export * from "./components/custom-sign-in";
 export * from "./components/ui/pagination";
 export * from "./components/ui/form";
 

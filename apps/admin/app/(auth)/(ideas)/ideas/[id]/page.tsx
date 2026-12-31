@@ -1,16 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { createAuthor, fetchIdeaById } from "@repo/actions";
 import { IdeaFullPageEditor } from "../../../_components/ideas/idea-full-page-editor";
 
-interface IdeaPageProps {
-  params: { id: string };
-}
-
-export default function IdeaPage({ params }: IdeaPageProps): JSX.Element {
+export default function IdeaPage(): JSX.Element {
+  const params = useParams<{ id: string }>();
   const router = useRouter();
   const [authorId, setAuthorId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
