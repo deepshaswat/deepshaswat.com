@@ -102,13 +102,14 @@ This repo is public. Never write keys, internal addresses, customer data or priv
 ### From an order to production
 
 1. The owner gives the order. Talking about a plan is not an order.
-2. Work on a branch of its own, never on `main`.
+2. Work on a branch of its own, never on `main`. Everything of a round goes into that one branch and one pull request, with the fixes that turn up on the way.
 3. Read the code the change touches and list the cases before building. For a bug, write the failing test first.
 4. Run the types, lint and tests of what you touched: `yarn type-check`, `yarn lint`, `yarn test:run`.
 5. For anything a person sees, take pictures at 390 px and 1280 px and look at them.
 6. Review the diff with `/code-review`. Fix what it finds, for at most three rounds.
 7. Merge the latest `main` into the branch, then push once and open a pull request.
-8. Merge when every GitHub check is green, then open the live page and look at it.
+8. The owner merges when every GitHub check is green.
+9. Open the live page and look at it. Then delete the merged branch, on GitHub and locally.
 
 The owner alone decides on: the go for a build, every push and merge, a new design, and anything that costs money, publishes or sends mail.
 

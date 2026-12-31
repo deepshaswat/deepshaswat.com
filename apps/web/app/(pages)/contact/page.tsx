@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { Contact } from "@repo/ui/web";
+import { siteConfig } from "../../../lib/site-config";
 
 export const revalidate = 31536000;
 
 const title = "Contact // Shaswat Deep";
-const description =
-  "Shaswat Deep is a builder, entrepreneur, and conspiracy theorist. He is building products called RateCreator & VibeCreation for Creator Economy and Naviya & Ship for AI Native solutions.";
+const description = siteConfig.description;
 const link = "https://www.deepshaswat.com/contact";
 const image = "https://www.deepshaswat.com/static/images/links.jpeg";
 const siteName = "Shaswat Deep";

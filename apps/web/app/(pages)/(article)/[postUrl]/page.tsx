@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import prisma from "@repo/db/client";
+import { siteConfig } from "../../../../lib/site-config";
 import { Article } from "./article";
 
 // A minute, not a year: the admin is another app and can't clear this cache, so
@@ -22,9 +23,7 @@ export async function generateMetadata({
   });
 
   const title = `${post?.title ?? ""} // Shaswat Deep`;
-  const description =
-    post?.metadataDescription ||
-    `Shaswat Deep is a builder, entrepreneur, and conspiracy theorist. He is building products called RateCreator & VibeCreation for Creator Economy and Naviya & Ship for AI Native solutions.`;
+  const description = post?.metadataDescription || siteConfig.description;
   const keywords =
     post?.metadataKeywords ||
     "Shaswat Deep, builder, entrepreneur, conspiracy theorist";

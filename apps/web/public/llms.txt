@@ -22,13 +22,13 @@ This is the personal website of Shaswat Deep, a software engineer, entrepreneur,
 
 1. **Articles** - Long-form blog posts about technology, startups, AI, and software engineering
 2. **Newsletters** - Regular email updates sent to subscribers
-3. **Projects** - RateCreator, VibeCreation, Naviya, Ship
+3. **Projects** - UseMoney AI, OpenRedo, RateCreator
 
 ## Contact
 
 - Email: hi@deepshaswat.com
-- Twitter: @deaborhee
-- LinkedIn: /in/shaswatdeep
+- X: @deepshaswat
+- LinkedIn: /in/deepshaswat
 
 ## Feeds
 

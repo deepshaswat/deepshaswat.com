@@ -38,8 +38,10 @@ function renderIntro() {
         </p>
         <p className="p-4 text-neutral-400 leading-relaxed tracking-wide">
           I&apos;m the <strong className="text-neutral-200">Founder,</strong> at{" "}
-          <strong className="text-neutral-200">UseMoney AI.</strong> Before
-          that, I was a{" "}
+          <strong className="text-neutral-200">UseMoney AI</strong>, and
+          I&apos;m building{" "}
+          <strong className="text-neutral-200">OpenRedo</strong>, an open-source
+          video editor. Before that, I was a{" "}
           <strong className="text-neutral-200">
             Senior Staff Software Engineer
           </strong>{" "}

@@ -104,6 +104,12 @@ const categories = [
     name: "Investing & Finance",
     items: [
       {
+        title: "UseMoney AI",
+        description:
+          "My main research platform, and the company I'm building. US and Indian companies and funds, in plain words, with sources.",
+        url: "https://usemoney.ai",
+      },
+      {
         title: "Kite - Zerodha",
         description:
           "My favorite investing platform for stocks in the long term.",
@@ -127,10 +133,16 @@ const categories = [
         url: "https://refer.vestedfinance.com/SHDE79102",
       },
       {
-        title: "BitBNS",
+        title: "Mochatrade",
         description:
-          "I think future of currency is crypto, and I have 25% of my investments here. My portfolio is made of ETH, BTC, SOL, DOGE, SHIB, XRP, and ADA.",
-        url: "https://ref.bitbns.com/21027",
+          "My platform for US F&O. For now that means futures on US stocks.",
+        url: "https://mochatrade.com",
+      },
+      {
+        title: "BitBNS",
+        // No link: it was a referral link
+        description:
+          "Not anymore. In my view this company is a fraud, and my money is locked in. As of December 2026 it has blocked my crypto withdrawals for more than 2 years, normal cash withdrawals for 2 years, and quick cash withdrawals for the past year.",
       },
       {
         title: "TradingView",
