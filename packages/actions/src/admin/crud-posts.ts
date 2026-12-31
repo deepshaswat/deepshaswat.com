@@ -4,8 +4,11 @@ import { requireAdmin } from "../common/require-admin";
 import { revalidatePath } from "next/cache";
 
 import prisma from "@repo/db/client";
-import { PostListType, PostType } from "../common/types";
-import { sendBroadcastNewsletter } from "../common/resend";
+import { PostListType, PostStatus, PostType } from "../common/types";
+import {
+  sendBroadcastNewsletter,
+  sendNewsletterToIndividuals,
+} from "../common/resend";
 import {
   invalidatePostCache,
   invalidateBlogContentCache,
@@ -236,9 +239,21 @@ async function publishPost(
   publishType: string,
   post: PostListType,
   markdown: string,
+  // Leave it out to email every subscriber
+  recipients?: string[],
 ) {
   await requireAdmin();
 
+  if (publishType === "newsletter" && recipients) {
+    if (recipients.length === 0) {
+      return { error: "Choose at least one person" };
+    }
+    if (scheduleType !== "now") {
+      return { error: "Mail to single people can't be scheduled" };
+    }
+  }
+
+  let mailError: string | undefined;
   let data = {};
   if (publishType === "newsletter" && scheduleType === "now") {
     data = {
@@ -273,7 +288,16 @@ async function publishPost(
     });
 
     if (publishType === "newsletter") {
-      await sendBroadcastNewsletter({ post, sendData: data, markdown });
+      const sent = recipients
+        ? await sendNewsletterToIndividuals({
+            post: { ...post, isNewsletter: true, status: PostStatus.PUBLISHED },
+            markdown,
+            emails: recipients,
+          })
+        : await sendBroadcastNewsletter({ post, sendData: data, markdown });
+      if ("error" in sent) {
+        mailError = sent.error;
+      }
     }
 
     if (updatedPost.status === "PUBLISHED") {
@@ -292,6 +316,11 @@ async function publishPost(
       await invalidateBlogContentCache(updatedPost.postUrl);
     }
 
+    if (mailError) {
+      return {
+        error: `The post is saved, but no email went out. ${mailError}`,
+      };
+    }
     return { success: true };
   } catch (error) {
     console.error("Error publishing post:", error);

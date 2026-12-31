@@ -38,6 +38,7 @@ import {
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import React, { useState, useEffect } from "react";
+import { RecipientPicker } from "./recipient-picker";
 
 interface PublishDialogProps {
   value: boolean;
@@ -57,7 +58,9 @@ function PublishDialog({
   const [scheduleType, setScheduleType] = useState<"now" | "later">("now");
   const [publishType, setPublishType] = useState<"blog" | "newsletter">("blog");
   const [isPublishing, setIsPublishing] = useState(false);
-  const [_error, setError] = useRecoilState(savePostErrorState);
+  const [sendTo, setSendTo] = useState<"all" | "some">("all");
+  const [recipients, setRecipients] = useState<string[]>([]);
+  const [error, setError] = useRecoilState(savePostErrorState);
 
   const [inputDate, setInputDate] = useRecoilState(selectDate);
   const [inputTimeIst, setInputTimeIst] = useRecoilState(selectedTimeIst);
@@ -74,6 +77,12 @@ function PublishDialog({
   const postContent = post?.content ?? currentPost.content ?? "";
   const postFeatureImage = post?.featureImage ?? currentPost.featureImage ?? "";
   /* eslint-enable @typescript-eslint/no-unnecessary-condition */
+
+  // Mail to single people can't be scheduled
+  const toSome = sendTo === "some" && scheduleType === "now";
+  const audience = toSome
+    ? `${recipients.length} ${recipients.length === 1 ? "person" : "people"}`
+    : `${totalMembers || "all"} subscribers`;
 
   const { markdown: newsletterMarkdown, NewsletterMarkdown } =
     useNewsletterMarkdown(postContent);
@@ -161,6 +170,7 @@ function PublishDialog({
         publishType,
         post,
         markdown,
+        toSome ? recipients : undefined,
       );
 
       if (result.success) {
@@ -201,7 +211,7 @@ function PublishDialog({
         : `on ${formatDayAndDate(inputDate)} at ${inputTimeIst} IST`;
 
     if (publishType === "newsletter") {
-      return `Your post will be published ${timeStr} and sent to ${totalMembers || "all"} subscribers.`;
+      return `Your post will be published ${timeStr} and sent to ${audience}.`;
     }
     return `Your post will be published ${timeStr} on your blog.`;
   };
@@ -239,8 +249,8 @@ function PublishDialog({
             </Button>
           </div>
 
-          <div className="flex-1 overflow-y-auto flex flex-col items-center justify-center p-8">
-            <div className="w-full max-w-lg">
+          <div className="flex-1 overflow-y-auto flex flex-col items-center p-8">
+            <div className="my-auto w-full max-w-lg">
               <DialogHeader className="mb-10 text-center">
                 <DialogTitle>
                   <div className="text-4xl md:text-5xl font-bold text-green-500 mb-3">
@@ -425,16 +435,74 @@ function PublishDialog({
                           Send as newsletter
                         </div>
                         <div className="text-sm text-neutral-400">
-                          Publish to blog and email to {totalMembers || "all"}{" "}
-                          subscribers
+                          Publish to blog and email to {audience}
                         </div>
                       </div>
                     </div>
                   </RadioGroup>
                 </div>
 
+                {publishType === "newsletter" ? (
+                  <div className="space-y-4">
+                    <Label className="text-lg font-medium text-neutral-200">
+                      Who gets the email?
+                    </Label>
+                    <RadioGroup
+                      className="grid grid-cols-1 gap-3 sm:grid-cols-2"
+                      onValueChange={(val) => {
+                        setSendTo(val as "all" | "some");
+                      }}
+                      value={toSome ? "some" : "all"}
+                    >
+                      {(
+                        [
+                          ["all", "All subscribers"],
+                          ["some", "Only these people"],
+                        ] as const
+                      ).map(([option, label]) => (
+                        <Label
+                          className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border-2 border-neutral-700 bg-neutral-800/50 p-4 text-white has-[:checked]:border-green-500 has-[[data-state=checked]]:border-green-500 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50"
+                          htmlFor={`send-to-${option}`}
+                          key={option}
+                        >
+                          <RadioGroupItem
+                            className="border-neutral-500 text-green-500"
+                            disabled={
+                              option === "some" && scheduleType === "later"
+                            }
+                            id={`send-to-${option}`}
+                            value={option}
+                          />
+                          {label}
+                        </Label>
+                      ))}
+                    </RadioGroup>
+                    {scheduleType === "later" ? (
+                      <p className="text-sm text-neutral-400">
+                        A scheduled newsletter always goes to all subscribers.
+                      </p>
+                    ) : null}
+                    {toSome ? (
+                      <>
+                        <RecipientPicker
+                          emails={recipients}
+                          onChange={setRecipients}
+                        />
+                        <p className="text-sm text-neutral-400">
+                          The post itself still goes live for everybody.
+                        </p>
+                      </>
+                    ) : null}
+                  </div>
+                ) : null}
+
                 <Button
                   className="w-full bg-green-600 hover:bg-green-700 text-white py-6 text-lg"
+                  disabled={
+                    publishType === "newsletter" &&
+                    toSome &&
+                    recipients.length === 0
+                  }
                   onClick={handleContinueToPreview}
                 >
                   <Eye className="mr-2 size-5" />
@@ -561,8 +629,8 @@ function PublishDialog({
             </Button>
           </div>
 
-          <div className="flex-1 overflow-y-auto flex flex-col items-center justify-center p-8">
-            <div className="w-full max-w-lg text-center">
+          <div className="flex-1 overflow-y-auto flex flex-col items-center p-8">
+            <div className="my-auto w-full max-w-lg text-center">
               <DialogHeader className="mb-8">
                 <div className="flex justify-center mb-6">
                   <div className="w-20 h-20 rounded-full bg-green-500/20 flex items-center justify-center">
@@ -604,7 +672,7 @@ function PublishDialog({
                     )}
                     <span>
                       {publishType === "newsletter"
-                        ? `Blog + Newsletter to ${totalMembers || "all"} subscribers`
+                        ? `Blog + Newsletter to ${audience}`
                         : "Blog only"}
                     </span>
                   </div>
@@ -612,6 +680,11 @@ function PublishDialog({
               </div>
 
               <p className="text-neutral-400 mb-8">{getPublishSummary()}</p>
+              {error ? (
+                <p className="mb-8 text-red-400" role="alert">
+                  {error}
+                </p>
+              ) : null}
 
               <div className="flex flex-col sm:flex-row gap-4">
                 <Button
