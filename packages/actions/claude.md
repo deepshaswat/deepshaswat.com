@@ -51,9 +51,7 @@ The **actions package** contains all server-side business logic as Next.js Serve
 
 #### Cache (`redis-client.ts`)
 
-- `invalidateCache()` - Clear Redis cache
-- `getFromCache()` - Retrieve cached data
-- `setCache()` - Store in cache
+- Read-only getters that visitors' browsers call. The writers are in `src/common/post-cache.ts`, which is not a server action file.
 
 ### Common Utilities (`src/common/`)
 

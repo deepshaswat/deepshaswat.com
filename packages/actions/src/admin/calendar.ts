@@ -1,5 +1,6 @@
 "use server";
 
+import { requireAdmin } from "../common/require-admin";
 import prisma from "@repo/db/client";
 
 export type CalendarEventType =
@@ -21,6 +22,7 @@ export async function fetchCalendarEvents(
   startDate: Date,
   endDate: Date,
 ): Promise<CalendarEvent[]> {
+  await requireAdmin();
   const [scheduledPosts, publishedPosts, ideas] = await Promise.all([
     // Scheduled posts
     prisma.post.findMany({
@@ -100,6 +102,7 @@ export async function updateIdeaTargetDate(
   ideaId: string,
   targetDate: Date | null,
 ): Promise<void> {
+  await requireAdmin();
   await prisma.idea.update({
     where: { id: ideaId },
     data: { targetDate },
@@ -114,6 +117,7 @@ export async function fetchIdeasWithTargetDates(): Promise<
     status: string;
   }>
 > {
+  await requireAdmin();
   const ideas = await prisma.idea.findMany({
     where: {
       status: { not: "ARCHIVED" },

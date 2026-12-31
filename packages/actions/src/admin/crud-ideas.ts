@@ -1,5 +1,6 @@
 "use server";
 
+import { requireAdmin } from "../common/require-admin";
 import prisma from "@repo/db/client";
 
 export type IdeaStatus = "NEW" | "IN_PROGRESS" | "DRAFT_CREATED" | "ARCHIVED";
@@ -37,6 +38,7 @@ export interface IdeaInput {
 }
 
 export async function createIdea(data: IdeaInput): Promise<IdeaType> {
+  await requireAdmin();
   const idea = await prisma.idea.create({
     data: {
       title: data.title,
@@ -55,6 +57,7 @@ export async function createIdea(data: IdeaInput): Promise<IdeaType> {
 }
 
 export async function fetchIdeas(status?: IdeaStatus): Promise<IdeaType[]> {
+  await requireAdmin();
   const where = status ? { status } : {};
 
   const ideas = await prisma.idea.findMany({
@@ -69,6 +72,7 @@ export async function fetchIdeas(status?: IdeaStatus): Promise<IdeaType[]> {
 }
 
 export async function fetchIdeaById(id: string): Promise<IdeaType | null> {
+  await requireAdmin();
   const idea = await prisma.idea.findUnique({
     where: { id },
     include: {
@@ -93,6 +97,7 @@ export async function updateIdea(
     targetDate: Date | null;
   }>,
 ): Promise<IdeaType> {
+  await requireAdmin();
   const idea = await prisma.idea.update({
     where: { id },
     data,
@@ -105,6 +110,7 @@ export async function updateIdea(
 }
 
 export async function deleteIdea(id: string): Promise<void> {
+  await requireAdmin();
   await prisma.idea.delete({
     where: { id },
   });
@@ -116,6 +122,7 @@ export async function convertIdeaToDraft(
   authorId: string,
   isNewsletter: boolean = false,
 ): Promise<{ postId: string }> {
+  await requireAdmin();
   const idea = await prisma.idea.findUnique({
     where: { id: ideaId },
   });
@@ -157,6 +164,7 @@ export async function convertIdeaToDraft(
 }
 
 export async function fetchIdeasCount(status?: IdeaStatus): Promise<number> {
+  await requireAdmin();
   const where = status ? { status } : {};
   return prisma.idea.count({ where });
 }

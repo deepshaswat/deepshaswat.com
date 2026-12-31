@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { VertexAI } from "@google-cloud/vertexai";
+import { requireAdmin } from "@repo/actions/server";
 
 interface TrendingTopicsRequest {
   category?: string;
@@ -33,6 +34,7 @@ function getVertexAI(): VertexAI | null {
 }
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
+  await requireAdmin();
   let requestData: TrendingTopicsRequest = {};
 
   try {

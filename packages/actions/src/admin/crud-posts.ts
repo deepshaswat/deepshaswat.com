@@ -1,25 +1,15 @@
 "use server";
 
-import { auth } from "@clerk/nextjs/server";
-import { redirect } from "next/navigation";
+import { requireAdmin } from "../common/require-admin";
 import { revalidatePath } from "next/cache";
 
 import prisma from "@repo/db/client";
 import { PostListType, PostType } from "../common/types";
-import { sendBroadcastNewsletter, sendNewsletter } from "../common/resend";
+import { sendBroadcastNewsletter } from "../common/resend";
 import {
   invalidatePostCache,
   invalidateBlogContentCache,
-} from "../web/redis-client";
-
-async function authenticateUser() {
-  // Use Clerk's server-side auth() so unauthenticated requests actually redirect
-  // (the old `await SignedIn` awaited a React component and was always truthy).
-  const { userId } = await auth();
-  if (!userId) {
-    redirect("/sign-in");
-  }
-}
+} from "../common/post-cache";
 
 // Normalize a comma-separated SEO keywords string: trim whitespace around each
 // keyword and drop empty entries, so values like "a ,  b ," persist as "a, b".
@@ -33,7 +23,7 @@ function normalizeKeywords(keywords: string | undefined | null): string {
 }
 
 async function createPost(data: PostType) {
-  await authenticateUser();
+  await requireAdmin();
   try {
     const existingPost = await prisma.post.findUnique({
       where: { postUrl: data.postUrl },
@@ -109,7 +99,7 @@ async function createPost(data: PostType) {
 }
 
 async function updatePost(data: PostType, postId: string) {
-  await authenticateUser();
+  await requireAdmin();
   const post: PostType = {
     title: data.title,
     content: data.content,
@@ -162,10 +152,6 @@ async function updatePost(data: PostType, postId: string) {
     });
     const oldPostUrl = currentPost?.postUrl;
 
-    await prisma.tagOnPost.deleteMany({
-      where: { postId },
-    });
-
     const updatedPost = await prisma.post.update({
       where: { id: postId },
       data: {
@@ -195,6 +181,10 @@ async function updatePost(data: PostType, postId: string) {
       },
     });
 
+    // After the update, so that a failed save leaves the old tags in place.
+    await prisma.tagOnPost.deleteMany({
+      where: { postId },
+    });
     if (post.tags && post.tags.length > 0) {
       await prisma.tagOnPost.createMany({
         data: post.tags.map((tag) => ({
@@ -247,7 +237,7 @@ async function publishPost(
   post: PostListType,
   markdown: string,
 ) {
-  await authenticateUser();
+  await requireAdmin();
 
   let data = {};
   if (publishType === "newsletter" && scheduleType === "now") {
@@ -265,12 +255,14 @@ async function publishPost(
   } else if (publishType === "blog" && scheduleType === "now") {
     data = {
       status: "PUBLISHED",
+      isNewsletter: false,
       publishDate: new Date(),
     };
   } else if (publishType === "blog" && scheduleType === "later") {
     data = {
       status: "SCHEDULED",
       publishDate: publishDate,
+      isNewsletter: false,
     };
   }
 
@@ -309,7 +301,7 @@ async function publishPost(
 
 // Revert a post from PUBLISHED/SCHEDULED back to DRAFT and refresh all affected caches.
 export async function unpublishPost(postId: string) {
-  await authenticateUser();
+  await requireAdmin();
   try {
     const existing = await prisma.post.findUnique({
       where: { id: postId },

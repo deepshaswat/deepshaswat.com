@@ -1,8 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { createMockPost, createMockNewsletter } from "../factories/post.factory";
+import {
+  createMockPost,
+  createMockNewsletter,
+} from "../factories/post.factory";
 
 // Create mock functions first
 const mockEmailsSend = vi.fn();
+const mockBatchSend = vi.fn();
 const mockBroadcastsCreate = vi.fn();
 const mockBroadcastsSend = vi.fn();
 const mockContactsCreate = vi.fn();
@@ -15,6 +19,7 @@ const mockAudiencesGet = vi.fn();
 vi.mock("resend", () => ({
   Resend: vi.fn().mockImplementation(() => ({
     emails: { send: mockEmailsSend },
+    batch: { send: mockBatchSend },
     broadcasts: {
       create: mockBroadcastsCreate,
       send: mockBroadcastsSend,
@@ -36,7 +41,7 @@ vi.mock("@repo/ui", () => ({
 }));
 
 // Mock email analytics
-vi.mock("../../packages/actions/src/admin/email-analytics", () => ({
+vi.mock("../../packages/actions/src/admin/email-events", () => ({
   createEmailSendRecord: vi.fn().mockResolvedValue("email-send-123"),
 }));
 
@@ -98,7 +103,7 @@ describe("Resend Email Actions", () => {
       const result = await sendEmail(
         "John Doe",
         "john@example.com",
-        "Hello, this is a test message."
+        "Hello, this is a test message.",
       );
 
       expect(result.success).toBe("Message sent!");
@@ -109,7 +114,7 @@ describe("Resend Email Actions", () => {
           to: "hi@deepshaswat.com",
           subject: expect.stringContaining("Email from: John Doe"),
           replyTo: "john@example.com",
-        })
+        }),
       );
     });
 
@@ -189,7 +194,7 @@ describe("Resend Email Actions", () => {
       expect(mockEmailsSend).toHaveBeenCalledWith(
         expect.objectContaining({
           scheduledAt: futureDate.toISOString(),
-        })
+        }),
       );
     });
 
@@ -229,7 +234,8 @@ describe("Resend Email Actions", () => {
     it("should create and send broadcast", async () => {
       const post = createMockNewsletter({ title: "Broadcast Newsletter" });
 
-      const { sendBroadcastNewsletter } = await import("@repo/actions/common/resend");
+      const { sendBroadcastNewsletter } =
+        await import("@repo/actions/common/resend");
 
       const result = await sendBroadcastNewsletter({
         post: {
@@ -262,7 +268,8 @@ describe("Resend Email Actions", () => {
 
       const post = createMockNewsletter();
 
-      const { sendBroadcastNewsletter } = await import("@repo/actions/common/resend");
+      const { sendBroadcastNewsletter } =
+        await import("@repo/actions/common/resend");
 
       const result = await sendBroadcastNewsletter({
         post: {
@@ -293,7 +300,8 @@ describe("Resend Email Actions", () => {
 
       const post = createMockNewsletter();
 
-      const { sendBroadcastNewsletter } = await import("@repo/actions/common/resend");
+      const { sendBroadcastNewsletter } =
+        await import("@repo/actions/common/resend");
 
       const result = await sendBroadcastNewsletter({
         post: {
@@ -317,9 +325,55 @@ describe("Resend Email Actions", () => {
     });
   });
 
+  describe("sendNewsletterToIndividuals", () => {
+    const post = {
+      ...createMockNewsletter(),
+      status: "PUBLISHED",
+      author: { id: "a1", name: "Shaswat", imageUrl: "" },
+    } as never;
+
+    it("sends one request and the same key for a second click", async () => {
+      mockBatchSend.mockResolvedValue({ data: { data: [] }, error: null });
+      const { sendNewsletterToIndividuals } =
+        await import("@repo/actions/common/resend");
+      const input = {
+        post,
+        markdown: "Hi",
+        emails: ["a@x.com", "not-an-email", "b@x.com"],
+      };
+
+      const result = await sendNewsletterToIndividuals(input);
+      await sendNewsletterToIndividuals(input);
+
+      expect(result).toMatchObject({ success: true, sent: 2, failed: 1 });
+      const [first, second] = mockBatchSend.mock.calls;
+      expect(first[0].map((mail: { to: string }) => mail.to)).toEqual([
+        "a@x.com",
+        "b@x.com",
+      ]);
+      expect(second[1]).toEqual(first[1]);
+    });
+
+    it("refuses more than 100 addresses", async () => {
+      const { sendNewsletterToIndividuals } =
+        await import("@repo/actions/common/resend");
+      const emails = Array.from({ length: 101 }, (_, i) => `p${i}@x.com`);
+
+      const result = await sendNewsletterToIndividuals({
+        post,
+        markdown: "Hi",
+        emails,
+      });
+
+      expect(result).toHaveProperty("error");
+      expect(mockBatchSend).not.toHaveBeenCalled();
+    });
+  });
+
   describe("addContactToAudience", () => {
     it("should add contact to audience successfully", async () => {
-      const { addContactToAudience } = await import("@repo/actions/common/resend");
+      const { addContactToAudience } =
+        await import("@repo/actions/common/resend");
 
       const result = await addContactToAudience({
         email: "newcontact@example.com",
@@ -337,7 +391,7 @@ describe("Resend Email Actions", () => {
           lastName: "Contact",
           audienceId: "test-audience-id",
           unsubscribed: false,
-        })
+        }),
       );
     });
 
@@ -347,7 +401,8 @@ describe("Resend Email Actions", () => {
         error: { message: "Contact create failed" },
       });
 
-      const { addContactToAudience } = await import("@repo/actions/common/resend");
+      const { addContactToAudience } =
+        await import("@repo/actions/common/resend");
 
       const result = await addContactToAudience({
         email: "error@example.com",
@@ -362,7 +417,8 @@ describe("Resend Email Actions", () => {
 
   describe("updateContactAudience", () => {
     it("should update contact in audience", async () => {
-      const { updateContactAudience } = await import("@repo/actions/common/resend");
+      const { updateContactAudience } =
+        await import("@repo/actions/common/resend");
 
       await updateContactAudience({
         id: "contact-123",
@@ -377,14 +433,15 @@ describe("Resend Email Actions", () => {
           firstName: "Updated",
           lastName: "Name",
           unsubscribed: true,
-        })
+        }),
       );
     });
   });
 
   describe("deleteContactAudience", () => {
     it("should delete contact from audience", async () => {
-      const { deleteContactAudience } = await import("@repo/actions/common/resend");
+      const { deleteContactAudience } =
+        await import("@repo/actions/common/resend");
 
       const result = await deleteContactAudience("contact-123");
 
@@ -396,7 +453,8 @@ describe("Resend Email Actions", () => {
     it("should handle delete errors gracefully", async () => {
       mockContactsGet.mockRejectedValue(new Error("Contact not found"));
 
-      const { deleteContactAudience } = await import("@repo/actions/common/resend");
+      const { deleteContactAudience } =
+        await import("@repo/actions/common/resend");
 
       const result = await deleteContactAudience("non-existent");
 

@@ -16,6 +16,7 @@ import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import React, { useEffect, useState } from "react";
 import { useRecoilState } from "recoil";
+import { toast } from "sonner";
 import { UploadComponent } from "@repo/ui";
 import { NavBarPost } from "./navbar-post";
 import { MetadataSidebar } from "./metadata-sidebar";
@@ -86,7 +87,7 @@ export function EditContentPost({
             description: tag.tag.description ?? "",
             imageUrl: tag.tag.imageUrl ?? "",
             slug: tag.tag.slug,
-            posts: tag.tag.posts,
+            posts: [],
           })),
         );
       } catch {
@@ -194,7 +195,7 @@ export function EditContentPost({
         setMetadata((prev) => ({ ...prev, twitterImage: s3URL }));
         setMetadata((prev) => ({ ...prev, ogImage: s3URL }));
       } catch {
-        // Error uploading file
+        toast.error("Upload failed. Use a PNG, JPG, WebP or GIF image.");
       } finally {
         setIsSubmitting(false);
         setAbortController(null);

@@ -46,6 +46,7 @@ export function NewsletterResendDialog({
 
   // Independent loading flags for the two send actions.
   const [isResending, setIsResending] = useState(false);
+  const [isConfirmingAll, setIsConfirmingAll] = useState(false);
   const [isSendingToIndividuals, setIsSendingToIndividuals] = useState(false);
 
   // Raw textarea value for the "specific people" section.
@@ -53,6 +54,11 @@ export function NewsletterResendDialog({
 
   // Section 1 — resend the newsletter to the entire subscriber list.
   const handleResendToAll = async (): Promise<void> => {
+    if (!isConfirmingAll) {
+      setIsConfirmingAll(true);
+      return;
+    }
+    setIsConfirmingAll(false);
     setIsResending(true);
     try {
       const result = await resendNewsletter({ post, markdown });
@@ -96,7 +102,7 @@ export function NewsletterResendDialog({
         toast.error(result.error);
       } else {
         toast.success(
-          `Sent to ${result.sent}${result.failed ? `, ${result.failed} failed` : ""}`,
+          `Sent to ${result.sent}${result.failed ? `, ${result.failed} not valid` : ""}`,
         );
       }
     } catch {
@@ -147,7 +153,9 @@ export function NewsletterResendDialog({
                 ) : (
                   <>
                     <Mail className="size-4 mr-2" />
-                    Resend to all
+                    {isConfirmingAll
+                      ? "Yes, email every subscriber"
+                      : "Resend to all"}
                   </>
                 )}
               </Button>
@@ -164,7 +172,8 @@ export function NewsletterResendDialog({
                 </h3>
               </div>
               <p className="text-sm text-neutral-400">
-                Paste email addresses separated by commas or new lines.
+                Paste up to 100 email addresses, separated by commas or new
+                lines.
               </p>
               <Textarea
                 className="min-h-[100px] bg-neutral-800 border-neutral-700 text-neutral-200 placeholder:text-neutral-500"

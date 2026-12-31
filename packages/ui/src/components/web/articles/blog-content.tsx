@@ -7,7 +7,6 @@ import {
   fetchPostByPostUrl,
   fetchTagsFromTagOnPost,
   getBlogContent,
-  setBlogContent,
 } from "@repo/actions";
 import { useState, useEffect } from "react";
 import { ScrollProgress } from "../../ui/scroll-progress";
@@ -91,7 +90,7 @@ export function BlogContent({ params }: { params: { postUrl: string } }) {
               slug: tag.slug,
               description: tag.description ?? "",
               imageUrl: tag.imageUrl ?? "",
-              posts: tag.posts,
+              posts: [],
             })),
           );
         }
@@ -120,7 +119,7 @@ export function BlogContent({ params }: { params: { postUrl: string } }) {
               slug: tag.slug,
               description: tag.description ?? "",
               imageUrl: tag.imageUrl ?? "",
-              posts: tag.posts,
+              posts: [],
             })),
           );
         }
@@ -134,8 +133,6 @@ export function BlogContent({ params }: { params: { postUrl: string } }) {
         setPost(postData as PostListType);
         setTagline(postData.title || "Failures. Guides. Paths.");
 
-        // Cache the blog content in both Redis and local cache
-        await setBlogContent(params.postUrl, postData as PostListType);
         await cacheService.setCachedBlogContent(
           params.postUrl,
           postData as PostListType,
@@ -152,7 +149,7 @@ export function BlogContent({ params }: { params: { postUrl: string } }) {
               slug: tag.slug,
               description: tag.description ?? "",
               imageUrl: tag.imageUrl ?? "",
-              posts: tag.posts,
+              posts: [],
             })),
           );
         }

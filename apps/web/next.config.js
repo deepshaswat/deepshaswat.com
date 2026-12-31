@@ -67,16 +67,6 @@ const nextConfig = {
         ],
       },
       {
-        // All pages except API routes
-        source: "/:path((?!api).*)",
-        headers: [
-          {
-            key: "Cache-Control",
-            value: "public, max-age=31536000, stale-while-revalidate=60",
-          },
-        ],
-      },
-      {
         // API routes - no caching
         source: "/api/:path*",
         headers: [

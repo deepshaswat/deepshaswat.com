@@ -126,19 +126,26 @@ export function NavBarPost({
     // Error state updated - handled by UI
   }, [errorDuplicateUrl]);
 
-  const handleSave = async (): Promise<void> => {
-    if (isDisabled) return;
+  // Returns whether the post is saved, so that nothing is sent or unpublished
+  // while the editor still holds other text than the database.
+  const handleSave = async (): Promise<boolean> => {
+    if (isDisabled) return false;
     setErrorDuplicateUrl(null);
     setIsSaving(true);
     const user = await createAuthor();
+    if (!user.id) {
+      setIsSaving(false);
+      toast.error(user.error);
+      return false;
+    }
 
     const data: PostType = {
       ...post,
       metaData: {
         ...metadata,
-        authorName: user.name ?? "",
+        authorName: user.name,
       },
-      authorId: user.id ?? "",
+      authorId: user.id,
       tags: post.tags,
     };
 
@@ -147,7 +154,12 @@ export function NavBarPost({
       setIsSaving(false);
       if ("error" in result) {
         setErrorDuplicateUrl(result.error ?? "Duplicate URL");
+        return false;
       } else {
+        // The newsletter dialogs read the subject and link from here
+        setPostData((prev) =>
+          prev ? { ...prev, title: post.title, postUrl: post.postUrl } : prev,
+        );
         setIsSavingSuccess(true);
         setTimeout(() => {
           setIsSavingSuccess(false);
@@ -166,14 +178,16 @@ export function NavBarPost({
           setIsSavingSuccess(false);
         }, 3000);
         router.push(`/editor/${result.post.id}`);
+        return true;
       }
+      return false;
     }
+    return true;
   };
 
   const handlePublish = async (): Promise<void> => {
     if (isDisabled) return;
-    await handleSave();
-    setIsDialogOpen(true);
+    if (await handleSave()) setIsDialogOpen(true);
   };
 
   // Unpublish a live post -> revert it to a draft. Only reachable for PUBLISHED posts.
@@ -181,11 +195,17 @@ export function NavBarPost({
     if (!postId) return;
     setIsUnpublishing(true);
     try {
+      // The page reloads its data afterwards, unsaved edits would be lost
+      if (!(await handleSave())) return;
       const result = await unpublishPost(postId);
       if ("error" in result) {
         toast.error(result.error);
       } else {
-        toast.success("Unpublished — moved to drafts");
+        toast.success(
+          postFull?.isNewsletter
+            ? "Moved to drafts. Mail that was sent or scheduled still goes out."
+            : "Moved to drafts",
+        );
         // Reflect the new status locally so the Unpublish/Resend buttons hide immediately.
         setPostData((prev) =>
           prev ? { ...prev, status: PostStatus.DRAFT } : prev,
@@ -276,7 +296,9 @@ export function NavBarPost({
               <Button
                 className="flex flex-row items-center text-sm rounded-sm hover:bg-neutral-700 active:bg-gray-200 p-2"
                 onClick={() => {
-                  setIsResendOpen(true);
+                  void handleSave().then((saved) => {
+                    if (saved) setIsResendOpen(true);
+                  });
                 }}
                 size="sm"
                 variant="link"

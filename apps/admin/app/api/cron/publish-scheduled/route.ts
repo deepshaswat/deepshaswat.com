@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import prisma from "@repo/db/client";
-import { invalidatePostCache, invalidateBlogContentCache } from "@repo/actions";
+import {
+  invalidatePostCache,
+  invalidateBlogContentCache,
+} from "@repo/actions/server";
 
 // Mark this route as dynamic
 export const dynamic = "force-dynamic";
@@ -19,9 +22,9 @@ const cronError = (message: string, err?: unknown): void => {
 
 export async function GET(request: Request): Promise<NextResponse> {
   // Authenticate the way Vercel Cron does: reject anything missing the shared secret.
-  if (
-    request.headers.get("authorization") !== `Bearer ${process.env.CRON_SECRET}`
-  ) {
+  // Without the secret set, "Bearer undefined" must not open the door.
+  const secret = process.env.CRON_SECRET;
+  if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) {
     return new NextResponse("Unauthorized", { status: 401 });
   }
 

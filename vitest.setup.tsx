@@ -70,13 +70,24 @@ vi.mock("@clerk/nextjs/server", () => ({
   ),
 }));
 
+// Action tests run as the admin. The tests in __tests__/security use the real one.
+vi.mock("./packages/actions/src/common/require-admin", () => ({
+  requireAdmin: vi.fn(() => Promise.resolve()),
+}));
+
 // Mock the Redis client so the rate limiter (and any direct cache use) is inert
 // in tests — no real connection, no open handles — and never blocks or alters
 // action results (INCR returns 1 => always under limit).
 vi.mock("@repo/db/redis", () => {
   const stub = {
-    incr: vi.fn().mockResolvedValue(1),
-    expire: vi.fn().mockResolvedValue(1),
+    multi: () => ({
+      set: vi.fn().mockReturnThis(),
+      incr: vi.fn().mockReturnThis(),
+      exec: vi.fn().mockResolvedValue([
+        [null, "OK"],
+        [null, 1],
+      ]),
+    }),
     get: vi.fn().mockResolvedValue(null),
     set: vi.fn().mockResolvedValue("OK"),
     del: vi.fn().mockResolvedValue(1),

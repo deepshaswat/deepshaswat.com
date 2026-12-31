@@ -40,7 +40,8 @@ vi.mock("@repo/db/client", () => ({
       findUnique: vi.fn(({ where }) => {
         if (where.resendEmailId) {
           for (const send of mockDb.emailSends.values()) {
-            if (send.resendEmailId === where.resendEmailId) return Promise.resolve(send);
+            if (send.resendEmailId === where.resendEmailId)
+              return Promise.resolve(send);
           }
         }
         return Promise.resolve(mockDb.emailSends.get(where.id) || null);
@@ -193,7 +194,8 @@ vi.mock("@repo/db/client", () => ({
           findUnique: vi.fn(({ where }) => {
             if (where.email) {
               for (const member of mockDb.members.values()) {
-                if (member.email === where.email) return Promise.resolve(member);
+                if (member.email === where.email)
+                  return Promise.resolve(member);
               }
             }
             return Promise.resolve(mockDb.members.get(where.id) || null);
@@ -236,7 +238,7 @@ vi.mock("@repo/db/client", () => ({
   },
 }));
 
-import { processEmailEvent } from "@repo/actions/admin/email-analytics";
+import { processEmailEvent } from "@repo/actions/admin/email-events";
 
 describe("Webhook Processing Integration", () => {
   beforeEach(() => {
@@ -282,12 +284,12 @@ describe("Webhook Processing Integration", () => {
       // Step 1: Process delivery event
       const deliveredPayload = createDeliveredPayload(
         "resend-email-1",
-        "subscriber@example.com"
+        "subscriber@example.com",
       );
       const deliveryResult = await processEmailEvent(
         "svix-delivery-1",
         "email.delivered",
-        deliveredPayload
+        deliveredPayload,
       );
 
       expect(deliveryResult.success).toBe(true);
@@ -295,12 +297,12 @@ describe("Webhook Processing Integration", () => {
       // Step 2: Process open event
       const openedPayload = createOpenedPayload(
         "resend-email-1",
-        "subscriber@example.com"
+        "subscriber@example.com",
       );
       const openResult = await processEmailEvent(
         "svix-open-1",
         "email.opened",
-        openedPayload
+        openedPayload,
       );
 
       expect(openResult.success).toBe(true);
@@ -309,12 +311,12 @@ describe("Webhook Processing Integration", () => {
       const clickedPayload = createClickedPayload(
         "resend-email-1",
         "subscriber@example.com",
-        "https://example.com/article"
+        "https://example.com/article",
       );
       const clickResult = await processEmailEvent(
         "svix-click-1",
         "email.clicked",
-        clickedPayload
+        clickedPayload,
       );
 
       expect(clickResult.success).toBe(true);
@@ -334,14 +336,14 @@ describe("Webhook Processing Integration", () => {
       // Process first open
       const firstOpen = createOpenedPayload(
         "resend-email-2",
-        "reader@example.com"
+        "reader@example.com",
       );
       await processEmailEvent("svix-open-first", "email.opened", firstOpen);
 
       // Process second open (same recipient)
       const secondOpen = createOpenedPayload(
         "resend-email-2",
-        "reader@example.com"
+        "reader@example.com",
       );
       await processEmailEvent("svix-open-second", "email.opened", secondOpen);
 
@@ -368,12 +370,12 @@ describe("Webhook Processing Integration", () => {
       // Process bounce event
       const bouncedPayload = createBouncedPayload(
         "resend-email-3",
-        "bounced@example.com"
+        "bounced@example.com",
       );
       const bounceResult = await processEmailEvent(
         "svix-bounce-1",
         "email.bounced",
-        bouncedPayload
+        bouncedPayload,
       );
 
       expect(bounceResult.success).toBe(true);
@@ -397,12 +399,12 @@ describe("Webhook Processing Integration", () => {
       // Process complaint event
       const complaintPayload = createComplainedPayload(
         "resend-email-4",
-        "complainer@example.com"
+        "complainer@example.com",
       );
       const complaintResult = await processEmailEvent(
         "svix-complaint-1",
         "email.complained",
-        complaintPayload
+        complaintPayload,
       );
 
       expect(complaintResult.success).toBe(true);
@@ -426,14 +428,14 @@ describe("Webhook Processing Integration", () => {
 
       const payload = createDeliveredPayload(
         "resend-email-idem",
-        "test@example.com"
+        "test@example.com",
       );
 
       // Process same event
       const result = await processEmailEvent(
         "svix-already-processed",
         "email.delivered",
-        payload
+        payload,
       );
 
       expect(result.success).toBe(true);
@@ -447,13 +449,13 @@ describe("Webhook Processing Integration", () => {
       // Don't add email send to mock DB
       const payload = createDeliveredPayload(
         "non-existent-email",
-        "test@example.com"
+        "test@example.com",
       );
 
       const result = await processEmailEvent(
         "svix-no-send",
         "email.delivered",
-        payload
+        payload,
       );
 
       expect(result.success).toBe(false);

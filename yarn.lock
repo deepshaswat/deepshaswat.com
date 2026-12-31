@@ -1163,33 +1163,33 @@
     human-id "^4.1.1"
     prettier "^2.7.1"
 
-"@clerk/backend@^2.29.5":
-  version "2.29.5"
-  resolved "https://registry.yarnpkg.com/@clerk/backend/-/backend-2.29.5.tgz#52a9206c70261e24d00dc06458044f09ee692e85"
-  integrity sha512-CdimMOCtADH0vmcPy0jrxIJ+DyZeIeVrdSXGygVQzRUwSI1cLZpRUTyvRr8I27RlBFZK4GxXo5S3LUfjsiPqow==
+"@clerk/backend@^2.36.0":
+  version "2.36.0"
+  resolved "https://registry.yarnpkg.com/@clerk/backend/-/backend-2.36.0.tgz#c98ea8868d9bfaefa69b49d94f87c677b2970b9d"
+  integrity sha512-lfwPiBgRth9+XJuSCZIiBNq3LMVx9rxBJP5vtV6TFYbyp8Sl4215SkQdlBeQU/oVXBxYDBwfSOVggowPu77B0Q==
   dependencies:
-    "@clerk/shared" "^3.43.2"
-    "@clerk/types" "^4.101.13"
+    "@clerk/shared" "^3.48.1"
+    "@clerk/types" "^4.101.29"
     standardwebhooks "^1.0.0"
     tslib "2.8.1"
 
-"@clerk/clerk-react@^5.59.6":
-  version "5.59.6"
-  resolved "https://registry.yarnpkg.com/@clerk/clerk-react/-/clerk-react-5.59.6.tgz#d4c8c87eb10ae86e4e55d83f2f5d2557e91b9264"
-  integrity sha512-jkNDBQ9zgJBEro/L8YZjctSmXxebsLGlWyIuO3j+dD8Althi9E+eZZhuZQu/GUyPyfTSdiQml74by62RMS6V6w==
+"@clerk/clerk-react@^5.61.12":
+  version "5.61.12"
+  resolved "https://registry.yarnpkg.com/@clerk/clerk-react/-/clerk-react-5.61.12.tgz#b657f54dbcc69639e5e749acfadd1143e226db3d"
+  integrity sha512-Skz6k7S/Bmmsc96/zIsd2EFBw6Iks5a2gA8uq+s3Ni6p4syP/DMJC2JGiDjX0vqf+BDTuIJJU48Vp07BvhNcAA==
   dependencies:
-    "@clerk/shared" "^3.43.2"
+    "@clerk/shared" "^3.48.1"
     tslib "2.8.1"
 
-"@clerk/nextjs@^6.35.0":
-  version "6.36.10"
-  resolved "https://registry.yarnpkg.com/@clerk/nextjs/-/nextjs-6.36.10.tgz#4cf5539cad25c8fdbed86c2228072a14ebbf41c4"
-  integrity sha512-aovIQdJwmFV1RAtgRuyoNBGWTevRAvACNo7CRUBj+DcGkGDpIDRymlWj6+/yGWW+drRc1iu9xDNMZHTAlezc2g==
+"@clerk/nextjs@^6.39.12":
+  version "6.39.12"
+  resolved "https://registry.yarnpkg.com/@clerk/nextjs/-/nextjs-6.39.12.tgz#a86eec858d88b9ec1c006ac71ab211981c076523"
+  integrity sha512-YOHKSFN8iVhJXveX9VBoCDTR76+rMe/vUxTiUWbo7y6gE3Y6lmUYETJC3af4Ocrs7g7b707dLp5APSPXt/IR4A==
   dependencies:
-    "@clerk/backend" "^2.29.5"
-    "@clerk/clerk-react" "^5.59.6"
-    "@clerk/shared" "^3.43.2"
-    "@clerk/types" "^4.101.13"
+    "@clerk/backend" "^2.36.0"
+    "@clerk/clerk-react" "^5.61.12"
+    "@clerk/shared" "^3.48.1"
+    "@clerk/types" "^4.101.29"
     server-only "0.0.1"
     tslib "2.8.1"
 
@@ -1205,6 +1205,18 @@
     std-env "^3.9.0"
     swr "2.3.4"
 
+"@clerk/shared@^3.48.1":
+  version "3.48.1"
+  resolved "https://registry.yarnpkg.com/@clerk/shared/-/shared-3.48.1.tgz#55a7f8f23dfb5e2a44d1777778fc52ef26555784"
+  integrity sha512-O49N5m4QkkSDh40hrLV38vbrSeJaxuBIq+1WA/cuHFyQ5uqeiTUI4I5UzyjNoq5MedJrU20VcbQB5Exy9V/FAg==
+  dependencies:
+    csstype "3.1.3"
+    dequal "2.0.3"
+    glob-to-regexp "0.4.1"
+    js-cookie "3.0.7"
+    std-env "^3.9.0"
+    swr "2.3.4"
+
 "@clerk/themes@^2.4.48", "@clerk/themes@^2.4.50":
   version "2.4.50"
   resolved "https://registry.yarnpkg.com/@clerk/themes/-/themes-2.4.50.tgz#e1fc633212d1f6f16f5dc03b87380d2fc2657629"
@@ -1213,12 +1225,12 @@
     "@clerk/shared" "^3.43.2"
     tslib "2.8.1"
 
-"@clerk/types@^4.101.13":
-  version "4.101.13"
-  resolved "https://registry.yarnpkg.com/@clerk/types/-/types-4.101.13.tgz#178f4cb0626bd29ca75d0fd7ee04964802cb32a2"
-  integrity sha512-PKv85uHjNXu8KO/Vc4m4e1GByItfuib/T3wNINDrq1k+QuzKwohC+n07ENlzOzr67tfbnfa6CQSgg2HUb4RohQ==
+"@clerk/types@^4.101.29":
+  version "4.101.29"
+  resolved "https://registry.yarnpkg.com/@clerk/types/-/types-4.101.29.tgz#05452b2c496eb7e13dedc5bebfe5251b11c9e5af"
+  integrity sha512-vYUwe2FU0aMu9pAXvWQg9pU2JaAh/XkAXJFOnsQZy1IgpqDggoqZa+28htCSoJhk92TGJmdwcjru0kK+f1ugXg==
   dependencies:
-    "@clerk/shared" "^3.43.2"
+    "@clerk/shared" "^3.48.1"
 
 "@cspotcode/source-map-support@^0.8.0":
   version "0.8.1"
@@ -7924,6 +7936,11 @@ js-cookie@3.0.5:
   version "3.0.5"
   resolved "https://registry.yarnpkg.com/js-cookie/-/js-cookie-3.0.5.tgz#0b7e2fd0c01552c58ba86e0841f94dc2557dcdbc"
   integrity sha512-cEiJEAEoIbWfCZYKWhVwFuvPX1gETRYPw6LlaTKoxD3s2AkXzkCjnp6h0V77ozyqj0jakteJ4YqDJT830+lVGw==
+
+js-cookie@3.0.7:
+  version "3.0.7"
+  resolved "https://registry.yarnpkg.com/js-cookie/-/js-cookie-3.0.7.tgz#0a53abfc459c8e89c85d7a38eb6cb68714965b8c"
+  integrity sha512-z/wZZgDrkNV1eA0ULjM/F9/50Ya8fbzgKneSpoPsXSGd0KnpdtHfOZWK+GcwLk+EZbS4F9RBhU+K2RgzuDaItw==
 
 "js-tokens@^3.0.0 || ^4.0.0", js-tokens@^4.0.0:
   version "4.0.0"

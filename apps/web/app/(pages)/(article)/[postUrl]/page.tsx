@@ -10,7 +10,9 @@ const BlogContent = dynamic(
   },
 );
 
-export const revalidate = 31536000;
+// A minute, not a year: the admin is another app and can't clear this cache, so
+// a title asked for before the post is out must not stay.
+export const revalidate = 60;
 
 export async function generateMetadata({
   params,
@@ -18,8 +20,8 @@ export async function generateMetadata({
   params: { postUrl: string };
 }): Promise<Metadata> {
   // Fetch post data server-side
-  const post = await prisma.post.findUnique({
-    where: { postUrl: params.postUrl },
+  const post = await prisma.post.findFirst({
+    where: { postUrl: params.postUrl, status: "PUBLISHED" },
     include: {
       tags: true,
       author: true,

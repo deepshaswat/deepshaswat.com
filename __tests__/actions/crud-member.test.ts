@@ -44,10 +44,10 @@ import {
   fetchMemberDetails,
   updateMember,
   deleteMember,
-  unsubscribeMember,
   totalMembers,
   importMembers,
 } from "@repo/actions/admin/crud-member";
+import { unsubscribeMember } from "@repo/actions/web/subscribe";
 import {
   addContactToAudience,
   updateContactAudience,
@@ -144,7 +144,7 @@ describe("Member CRUD Actions", () => {
           firstName: "Test",
           lastName: "User",
           unsubscribed: false,
-        })
+        }),
       ).rejects.toThrow("Database error");
     });
   });
@@ -192,7 +192,7 @@ describe("Member CRUD Actions", () => {
               },
             ],
           },
-        })
+        }),
       );
     });
 
@@ -212,7 +212,7 @@ describe("Member CRUD Actions", () => {
           where: {
             AND: [{ unsubscribed: false }],
           },
-        })
+        }),
       );
     });
 
@@ -229,7 +229,7 @@ describe("Member CRUD Actions", () => {
         expect.objectContaining({
           skip: 40,
           take: 20,
-        })
+        }),
       );
     });
   });
@@ -359,7 +359,8 @@ describe("Member CRUD Actions", () => {
 
       const result = await unsubscribeMember(member.email);
 
-      expect(result).toEqual(member);
+      // The public answer never holds member data
+      expect(result).toEqual({ success: true });
       expect(mockPrisma.member.update).not.toHaveBeenCalled();
     });
   });

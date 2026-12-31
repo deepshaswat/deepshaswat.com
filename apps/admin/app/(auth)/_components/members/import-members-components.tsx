@@ -4,6 +4,7 @@ import { Button, Input, Label } from "@repo/ui";
 import { Loader2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { parseMembers } from "./parse-members";
 
 interface ImportMembersComponentProps {
   onClose: () => void;
@@ -29,26 +30,14 @@ export default function ImportMembersComponent({
     const reader = new FileReader();
     reader.onload = (readerEvent): void => {
       const text = readerEvent.target?.result as string;
-      const rows = text.split("\n");
-      const headers = rows[0].toLowerCase().split(",");
+      const members = parseMembers(text);
+      if (!members) {
+        toast.error("The file needs the columns email and subscribed_to");
+        setFile(null);
+        return;
+      }
 
-      const preview = rows
-        .slice(1, 6)
-        .map((row) => {
-          const values = row.split(",");
-          return {
-            email: values[headers.indexOf("email")]?.trim(),
-            firstName: values[headers.indexOf("first_name")]?.trim(),
-            lastName: values[headers.indexOf("last_name")]?.trim(),
-            // Blank/missing subscribed_to defaults to subscribed; only an explicit "false" unsubscribes
-            unsubscribed:
-              values[headers.indexOf("subscribed_to")]?.trim().toLowerCase() ===
-              "false",
-          };
-        })
-        .filter((member) => member.email);
-
-      setPreviewData(preview as MemberInput[]);
+      setPreviewData(members.slice(0, 5));
     };
     reader.readAsText(selectedFile);
   };
@@ -59,29 +48,12 @@ export default function ImportMembersComponent({
     setIsLoading(true);
     try {
       const text = await file.text();
-      const rows = text.split("\n");
-      const headers = rows[0].toLowerCase().split(",");
-
-      const members = rows
-        .slice(1)
-        .map((row) => {
-          const values = row.split(",");
-          return {
-            email: values[headers.indexOf("email")]?.trim(),
-            firstName: values[headers.indexOf("first_name")]?.trim() || "",
-            lastName: values[headers.indexOf("last_name")]?.trim() || "",
-            // Blank/missing subscribed_to defaults to subscribed; only an explicit "false" unsubscribes
-            unsubscribed:
-              values[headers.indexOf("subscribed_to")]?.trim().toLowerCase() ===
-              "false",
-            note: "",
-            openRate: "N/A",
-            location: "Unknown",
-            imageUrl: "",
-            resendContactId: "",
-          } as MemberInput;
-        })
-        .filter((member) => member.email);
+      const members = parseMembers(text);
+      if (!members) {
+        toast.error("The file needs the columns email and subscribed_to");
+        setIsLoading(false);
+        return;
+      }
 
       // Start import in background
       await importMembers(members)

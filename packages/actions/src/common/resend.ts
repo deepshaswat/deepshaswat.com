@@ -1,9 +1,10 @@
-"use server";
-
+// Internal: no "use server" here. Anyone could send mail to the whole list
+// otherwise. The admin reaches this through admin/newsletter.ts.
+import { createHash } from "node:crypto";
 import { Resend } from "resend";
 import { EmailTemplate, NewsletterTemplate } from "./email-template";
 import { PostListType } from "./types";
-import { createEmailSendRecord } from "../admin/email-analytics";
+import { createEmailSendRecord } from "../admin/email-events";
 import prisma from "@repo/db/client";
 
 const resendApiKey = process.env.RESEND_API_KEY;
@@ -237,36 +238,35 @@ export const sendNewsletterToIndividuals = async ({
     return { error: "No valid email addresses" };
   }
 
-  let sent = 0;
-  let failed = 0;
-  const errors: string[] = [];
-
-  for (const email of validEmails) {
-    try {
-      // eslint-disable-next-line no-await-in-loop -- sequential sends respect Resend rate limits
-      const { error } = await resend.emails.send({
-        from: "Shaswat Deep <contact@mail.deepshaswat.com>",
-        to: email,
-        replyTo: "hi@deepshaswat.com",
-        subject: post.title,
-        react: NewsletterTemplate({ post, markdown }),
-      });
-
-      if (error) {
-        failed += 1;
-        errors.push(`${email}: ${error.message}`);
-      } else {
-        sent += 1;
-      }
-    } catch (err) {
-      failed += 1;
-      errors.push(
-        `${email}: ${err instanceof Error ? err.message : "Unknown error"}`,
-      );
-    }
+  if (validEmails.length > 100) {
+    return { error: "At most 100 addresses at a time" };
   }
 
-  return { success: true, sent, failed, errors };
+  // One request for all, so it can't stop half way. The key makes a second
+  // click within the hour return the first result and send nothing again.
+  const key = createHash("sha256")
+    .update([post.id, markdown, ...validEmails].join("\n"))
+    .digest("hex");
+  const { error } = await resend.batch.send(
+    validEmails.map((email) => ({
+      from: "Shaswat Deep <contact@mail.deepshaswat.com>",
+      to: email,
+      replyTo: "hi@deepshaswat.com",
+      subject: post.title,
+      react: NewsletterTemplate({ post, markdown }),
+    })),
+    { idempotencyKey: `${key}-${new Date().toISOString().slice(0, 13)}` },
+  );
+  if (error) {
+    console.error("Error sending to individuals:", error);
+    return { error: "Failed to send newsletter" };
+  }
+
+  return {
+    success: true,
+    sent: validEmails.length,
+    failed: emails.length - validEmails.length,
+  };
 };
 
 interface AddContactToAudienceProps {

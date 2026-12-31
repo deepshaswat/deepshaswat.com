@@ -20,7 +20,7 @@ export async function getClientIp(): Promise<string> {
 }
 
 /**
- * Fixed-window per-key rate limit backed by Redis (INCR + EXPIRE). Fails OPEN
+ * Fixed-window per-key rate limit backed by Redis (SET NX EX + INCR). Fails OPEN
  * (allows the request) when Redis is unavailable, so a cache outage never blocks
  * legitimate users — the limiter is an anti-abuse guard, not a correctness gate.
  */
@@ -32,11 +32,14 @@ export async function checkRateLimit(
   try {
     const redis = getRedisClient();
     const redisKey = `ratelimit:${key}`;
-    const count = await redis.incr(redisKey);
-    if (count === 1) {
-      // Only set the window on the first hit; subsequent INCRs keep the TTL.
-      await redis.expire(redisKey, windowSeconds);
-    }
+    // Together, so that a key can never be left without its expiry.
+    const results = await redis
+      .multi()
+      .set(redisKey, 0, "EX", windowSeconds, "NX")
+      .incr(redisKey)
+      .exec();
+    const count = Number(results?.[1]?.[1]);
+    if (!Number.isFinite(count)) throw new Error("No count from Redis");
     return { allowed: count <= limit, remaining: Math.max(0, limit - count) };
   } catch (error) {
     // eslint-disable-next-line no-console -- surface rate-limiter Redis failures; we still allow the request

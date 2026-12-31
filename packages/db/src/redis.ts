@@ -12,6 +12,10 @@ export const getRedisClient = (): Redis => {
       username: process.env.REDIS_USERNAME || "",
       password: process.env.REDIS_PASSWORD || "",
       ...(useTls ? { tls: {} } : {}),
+      // It is a cache: give up fast and read the database instead.
+      connectTimeout: 3000,
+      commandTimeout: 2000,
+      maxRetriesPerRequest: 1,
     });
 
     redisClient.on("error", (err) => {

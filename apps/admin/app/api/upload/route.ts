@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { NextResponse } from "next/server";
+import { requireAdmin } from "@repo/actions/server";
 
 interface UploadRequestBody {
   fileType: string;
@@ -26,6 +27,7 @@ const ALLOWED_MIME_EXTENSIONS: Record<string, string> = {
 };
 
 export async function POST(request: Request): Promise<NextResponse> {
+  await requireAdmin();
   try {
     const body = (await request.json()) as UploadRequestBody;
     const { fileType } = body;

@@ -6,9 +6,7 @@ import {
   fetchPublishedPosts,
   fetchPublishedPostsCount,
   getNewslettersCount,
-  setNewslettersCount,
   getNewslettersPosts,
-  setNewslettersPosts,
 } from "@repo/actions";
 import { cacheService } from "../index-db";
 import { Base } from "../posts/base-static";
@@ -48,7 +46,6 @@ export function NewsletterListPage() {
 
       if (typeof freshCount === "number" && freshCount >= 0) {
         setPostsCount(freshCount);
-        await setNewslettersCount(freshCount);
         await cacheService.setCachedCount("newsletters", freshCount);
       }
     } catch (_error) {
@@ -78,7 +75,6 @@ export function NewsletterListPage() {
 
       if (Array.isArray(freshPosts)) {
         setPosts(freshPosts);
-        await setNewslettersPosts(freshPosts);
         await cacheService.setCachedItems("newsletters", freshPosts);
       }
     } catch (_error) {

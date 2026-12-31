@@ -1,26 +1,36 @@
 "use server";
 
+import { requireAdmin } from "../common/require-admin";
 import prisma from "@repo/db/client";
-import { SignedIn } from "@clerk/nextjs";
-import { redirect } from "next/navigation";
+import {
+  cacheBlogContent,
+  cachePostCount,
+  cachePosts,
+} from "../common/post-cache";
 import { PostListType, PostStatus } from "../common/types";
+
+// The public readers leave out the author's email, Clerk id and role.
+const PUBLIC_AUTHOR = {
+  select: { id: true, name: true, imageUrl: true },
+} as const;
+
+async function cachedList(option: string, posts: PostListType[]) {
+  if (posts.length > 0) {
+    await cachePosts(option, posts);
+  }
+  return posts;
+}
 
 const splitAndCapitalize = (item: string) => {
   const [firstWord] = item.split("-");
   return firstWord.toUpperCase();
 };
 
-// async function authenticateUser() {
-//   const sign = await SignedIn;
-//   if (!sign) {
-//     redirect("/sign-in");
-//   }
-// }
-
 export async function fetchAllPostsCount(
   postOption: string,
   tagOption: string,
 ) {
+  await requireAdmin();
   // modify for based on postOption and tagOption
   if (postOption === "all-posts") {
     const posts = await prisma.post.count();
@@ -60,7 +70,7 @@ export async function fetchAllPostsCount(
 export async function fetchPublishedPostsCount(postOption: string) {
   // modify for based on postOption and tagOption
   if (postOption === "all-posts") {
-    const posts = await prisma.post.count();
+    const posts = await prisma.post.count({ where: { status: "PUBLISHED" } });
     return posts;
   } else if (postOption === "featured-posts") {
     const posts = await prisma.post.count({
@@ -77,6 +87,7 @@ export async function fetchPublishedPostsCount(postOption: string) {
         status: "PUBLISHED",
       },
     });
+    await cachePostCount("newsletters", posts);
     return posts;
   } else if (postOption === "articles") {
     const posts = await prisma.post.count({
@@ -85,6 +96,7 @@ export async function fetchPublishedPostsCount(postOption: string) {
         isNewsletter: false,
       },
     });
+    await cachePostCount("articles", posts);
     return posts;
   }
   return 0;
@@ -95,6 +107,7 @@ export async function fetchAllPosts(
   tagOption: string,
   pageNumber: number,
 ) {
+  await requireAdmin();
   const pageSize = 10;
   const offset = pageNumber * pageSize;
 
@@ -193,14 +206,14 @@ export async function fetchPublishedPosts(postOption: string) {
       },
       include: {
         tags: true,
-        author: true,
+        author: PUBLIC_AUTHOR,
       },
       orderBy: {
         publishDate: "desc",
       },
     });
 
-    return posts as PostListType[];
+    return cachedList(postOption, posts as PostListType[]);
   } else if (postOption === "newsletters") {
     const posts = await prisma.post.findMany({
       where: {
@@ -209,14 +222,14 @@ export async function fetchPublishedPosts(postOption: string) {
       },
       include: {
         tags: true,
-        author: true,
+        author: PUBLIC_AUTHOR,
       },
       orderBy: {
         publishDate: "desc",
       },
     });
 
-    return posts as PostListType[];
+    return cachedList(postOption, posts as PostListType[]);
   } else if (postOption === "articles") {
     const posts = await prisma.post.findMany({
       where: {
@@ -225,13 +238,13 @@ export async function fetchPublishedPosts(postOption: string) {
       },
       include: {
         tags: true,
-        author: true,
+        author: PUBLIC_AUTHOR,
       },
       orderBy: {
         publishDate: "desc",
       },
     });
-    return posts as PostListType[];
+    return cachedList(postOption, posts as PostListType[]);
   }
   return [];
 }
@@ -252,7 +265,7 @@ export async function fetchPublishedPostsPaginated(
       take: pageSize,
       include: {
         tags: true,
-        author: true,
+        author: PUBLIC_AUTHOR,
       },
       orderBy: {
         publishDate: "desc",
@@ -270,7 +283,7 @@ export async function fetchPublishedPostsPaginated(
       take: pageSize,
       include: {
         tags: true,
-        author: true,
+        author: PUBLIC_AUTHOR,
       },
       orderBy: {
         publishDate: "desc",
@@ -288,7 +301,7 @@ export async function fetchPublishedPostsPaginated(
       take: pageSize,
       include: {
         tags: true,
-        author: true,
+        author: PUBLIC_AUTHOR,
       },
       orderBy: {
         publishDate: "desc",
@@ -300,6 +313,7 @@ export async function fetchPublishedPostsPaginated(
 }
 
 export async function fetchPostById(id: string) {
+  await requireAdmin();
   const post = await prisma.post.findUnique({
     where: { id },
     include: {
@@ -318,9 +332,12 @@ export async function fetchPostByPostUrl(postUrl: string) {
     where: { postUrl, status: "PUBLISHED" },
     include: {
       tags: true,
-      author: true,
+      author: PUBLIC_AUTHOR,
     },
   });
 
+  if (post) {
+    await cacheBlogContent(postUrl, post);
+  }
   return post;
 }

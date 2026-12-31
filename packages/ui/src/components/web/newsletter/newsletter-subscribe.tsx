@@ -1,7 +1,6 @@
 // NewsletterButton.tsx
 "use client";
-import type { Member } from "@repo/actions";
-import { createMember } from "@repo/actions";
+import { subscribeToNewsletter } from "@repo/actions";
 import { Loader2, Mail } from "lucide-react";
 import { useState } from "react";
 import { Button } from "../../ui/button";
@@ -55,11 +54,7 @@ export function NewsletterButton() {
     setLoading(true);
     setError(null);
     try {
-      await createMember({
-        ...formData,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      } as Member);
+      await subscribeToNewsletter(formData);
       setIsSubscribed(true);
 
       setIsSubscribed(false);
