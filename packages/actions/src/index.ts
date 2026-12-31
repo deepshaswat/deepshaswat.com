@@ -1,3 +1,6 @@
+// Client components import this file, so it holds server actions, types and pure
+// helpers only. Internal server code goes through server.ts.
+
 // Admin
 export * from "./admin/date-time";
 export * from "./admin/crud-posts";
@@ -11,17 +14,12 @@ export * from "./admin/crud-ideas";
 export * from "./admin/calendar";
 export * from "./admin/email-analytics";
 
+export * from "./admin/newsletter";
+
 // Web
 export { contact } from "./web/contact";
+export * from "./web/subscribe";
 export * from "./web/redis-client";
 
 // Common
 export * from "./common/types";
-export {
-  sendEmail,
-  sendNewsletter,
-  sendBroadcastNewsletter,
-  addContactToAudience,
-  updateContactAudience,
-  deleteContactAudience,
-} from "./common/resend";

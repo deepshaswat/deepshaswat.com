@@ -1,7 +1,13 @@
 "use client";
 
 import type { PostType } from "@repo/actions";
-import { createAuthor, createPost, updatePost } from "@repo/actions";
+import {
+  createAuthor,
+  createPost,
+  PostStatus,
+  unpublishPost,
+  updatePost,
+} from "@repo/actions";
 import {
   postState,
   postMetadataState,
@@ -31,6 +37,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import React, { useEffect, useState } from "react";
 import { useRecoilState, useRecoilValue } from "recoil";
+import { toast } from "sonner";
+import { NewsletterResendDialog } from "./newsletter-resend-dialog";
 import PublishDialog from "./publish-dialog-component";
 
 interface NavBarPostProps {
@@ -90,7 +98,8 @@ export function NavBarPost({
   const router = useRouter();
 
   const metadata = useRecoilValue(postMetadataState);
-  const postFull = useRecoilValue(postDataState);
+  // useRecoilState (not useRecoilValue) so we can locally flip status to DRAFT after an unpublish.
+  const [postFull, setPostData] = useRecoilState(postDataState);
   const post = useRecoilValue(postState);
   const [postId, setPostId] = useRecoilState(postIdState);
   const [errorDuplicateUrl, setErrorDuplicateUrl] = useRecoilState(
@@ -102,6 +111,9 @@ export function NavBarPost({
   const [isSaving, setIsSaving] = useState(false);
   const [isSavingSuccess, setIsSavingSuccess] = useState(false);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  // Local UI state for the two new post actions.
+  const [isResendOpen, setIsResendOpen] = useState(false); // controls the resend-newsletter dialog
+  const [isUnpublishing, setIsUnpublishing] = useState(false); // in-flight flag for unpublish
   const isDisabled = post.title === "" || post.postUrl === "";
 
   useEffect(() => {
@@ -114,19 +126,26 @@ export function NavBarPost({
     // Error state updated - handled by UI
   }, [errorDuplicateUrl]);
 
-  const handleSave = async (): Promise<void> => {
-    if (isDisabled) return;
+  // Returns whether the post is saved, so that nothing is sent or unpublished
+  // while the editor still holds other text than the database.
+  const handleSave = async (): Promise<boolean> => {
+    if (isDisabled) return false;
     setErrorDuplicateUrl(null);
     setIsSaving(true);
     const user = await createAuthor();
+    if (!user.id) {
+      setIsSaving(false);
+      toast.error(user.error);
+      return false;
+    }
 
     const data: PostType = {
       ...post,
       metaData: {
         ...metadata,
-        authorName: user.name ?? "",
+        authorName: user.name,
       },
-      authorId: user.id ?? "",
+      authorId: user.id,
       tags: post.tags,
     };
 
@@ -135,7 +154,12 @@ export function NavBarPost({
       setIsSaving(false);
       if ("error" in result) {
         setErrorDuplicateUrl(result.error ?? "Duplicate URL");
+        return false;
       } else {
+        // The newsletter dialogs read the subject and link from here
+        setPostData((prev) =>
+          prev ? { ...prev, title: post.title, postUrl: post.postUrl } : prev,
+        );
         setIsSavingSuccess(true);
         setTimeout(() => {
           setIsSavingSuccess(false);
@@ -154,14 +178,44 @@ export function NavBarPost({
           setIsSavingSuccess(false);
         }, 3000);
         router.push(`/editor/${result.post.id}`);
+        return true;
       }
+      return false;
     }
+    return true;
   };
 
   const handlePublish = async (): Promise<void> => {
     if (isDisabled) return;
-    await handleSave();
-    setIsDialogOpen(true);
+    if (await handleSave()) setIsDialogOpen(true);
+  };
+
+  // Unpublish a live post -> revert it to a draft. Only reachable for PUBLISHED posts.
+  const handleUnpublish = async (): Promise<void> => {
+    if (!postId) return;
+    setIsUnpublishing(true);
+    try {
+      // The page reloads its data afterwards, unsaved edits would be lost
+      if (!(await handleSave())) return;
+      const result = await unpublishPost(postId);
+      if ("error" in result) {
+        toast.error(result.error);
+      } else {
+        toast.success(
+          postFull?.isNewsletter
+            ? "Moved to drafts. Mail that was sent or scheduled still goes out."
+            : "Moved to drafts",
+        );
+        // Reflect the new status locally so the Unpublish/Resend buttons hide immediately.
+        setPostData((prev) =>
+          prev ? { ...prev, status: PostStatus.DRAFT } : prev,
+        );
+      }
+    } catch {
+      toast.error("Failed to unpublish post");
+    } finally {
+      setIsUnpublishing(false);
+    }
   };
 
   // useEffect(() => {}, [setIsDialogOpen]);
@@ -213,6 +267,55 @@ export function NavBarPost({
               onOpenChange={setIsDialogOpen}
               value={isDialogOpen}
             />
+
+            {/* Unpublish: revert a live post to draft. Shown only for published posts. */}
+            {postFull?.status === PostStatus.PUBLISHED ? (
+              <Button
+                className="flex flex-row items-center text-sm text-red-400 rounded-sm hover:bg-neutral-700 active:bg-gray-200 p-2"
+                disabled={isUnpublishing}
+                onClick={() => {
+                  void handleUnpublish();
+                }}
+                size="sm"
+                variant="link"
+              >
+                {isUnpublishing ? (
+                  <>
+                    <Loader2 className="size-4 mr-1 animate-spin" />
+                    Unpublishing...
+                  </>
+                ) : (
+                  "Unpublish"
+                )}
+              </Button>
+            ) : null}
+
+            {/* Resend: re-send an already-published newsletter. Only for published newsletters. */}
+            {postFull?.status === PostStatus.PUBLISHED &&
+            postFull.isNewsletter ? (
+              <Button
+                className="flex flex-row items-center text-sm rounded-sm hover:bg-neutral-700 active:bg-gray-200 p-2"
+                onClick={() => {
+                  void handleSave().then((saved) => {
+                    if (saved) setIsResendOpen(true);
+                  });
+                }}
+                size="sm"
+                variant="link"
+              >
+                Resend
+              </Button>
+            ) : null}
+
+            {/* Resend dialog — mounted for published newsletters so `post` is non-null. */}
+            {postFull?.status === PostStatus.PUBLISHED &&
+            postFull.isNewsletter ? (
+              <NewsletterResendDialog
+                onOpenChange={setIsResendOpen}
+                open={isResendOpen}
+                post={postFull}
+              />
+            ) : null}
 
             <TooltipProvider>
               <Tooltip>

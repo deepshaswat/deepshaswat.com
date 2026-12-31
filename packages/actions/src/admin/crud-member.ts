@@ -1,129 +1,54 @@
 "use server";
 
+import { requireAdmin } from "../common/require-admin";
 import prisma from "@repo/db/client";
-import { SignedIn } from "@clerk/nextjs";
-import { redirect } from "next/navigation";
 
 import { Member, MemberInput } from "../common/types";
-import {
-  addContactToAudience,
-  deleteContactAudience,
-  updateContactAudience,
-} from "../common/resend";
-
-async function authenticateUser() {
-  const sign = await SignedIn;
-  if (!sign) {
-    redirect("/sign-in");
-  }
-}
+import { deleteContactAudience, updateContactAudience } from "../common/resend";
+import { saveMember } from "../common/members";
 
 export async function importMembers(members: MemberInput[]) {
-  await authenticateUser();
-  let count = 0;
-  try {
-    for (const member of members) {
-      await createMember(member as Member);
-      count++;
+  await requireAdmin();
+
+  let imported = 0;
+  let failed = 0;
+  const errors: string[] = [];
+
+  // Import each row independently so one bad row can't abort the whole import
+  for (const member of members) {
+    try {
+      await saveMember(member);
+      imported++;
+    } catch (error) {
+      failed++;
+      const message = error instanceof Error ? error.message : "Unknown error";
+      errors.push(`${member.email}: ${message}`);
+      console.error(`Error importing member ${member.email}:`, error);
     }
-    return {
-      success: "Members imported successfully",
-      count: count,
-    };
-  } catch (error) {
-    console.error("Error importing members:", error);
-    return {
-      error: "Error importing members",
-    };
   }
+
+  return {
+    success: true,
+    imported,
+    failed,
+    errors,
+    count: imported, // backward-compatible with callers reading response.count
+  };
 }
 
 export async function totalMembers() {
-  await authenticateUser();
+  await requireAdmin();
   const members = await prisma.member.count();
   return members;
 }
 
 export async function createMember(member: Member) {
-  // await authenticateUser();
-  try {
-    const existingMember = await prisma.member.findUnique({
-      where: { email: member.email },
-    });
-
-    if (existingMember && existingMember.unsubscribed === false) {
-      return existingMember;
-    } else if (existingMember && existingMember.unsubscribed === true) {
-      await prisma.member.update({
-        where: { id: existingMember.id },
-        data: { unsubscribed: false },
-      });
-      if (existingMember.resendContactId) {
-        await updateContactAudience({
-          id: existingMember.resendContactId,
-          unsubscribed: false,
-        });
-      }
-      return existingMember;
-    }
-
-    const newMember = await prisma.member.create({
-      data: member,
-    });
-
-    const { data, error } = await addContactToAudience({
-      email: member.email,
-      firstName: member.firstName || "",
-      lastName: member.lastName || "",
-      unsubscribed: member.unsubscribed,
-    });
-
-    if (data?.id) {
-      await prisma.member.update({
-        where: { id: newMember.id },
-        data: { resendContactId: data.id },
-      });
-    }
-
-    return newMember;
-  } catch (error) {
-    console.error("Error creating member:", error);
-    throw error;
-  }
-}
-
-export async function unsubscribeMember(email: string) {
-  // await authenticateUser();
-  try {
-    const existingMember = await prisma.member.findUnique({
-      where: { email },
-    });
-
-    if (existingMember && existingMember.unsubscribed === true) {
-      return existingMember;
-    } else if (existingMember && existingMember.unsubscribed === false) {
-      await prisma.member.update({
-        where: { id: existingMember.id },
-        data: { unsubscribed: true },
-      });
-      if (existingMember.resendContactId) {
-        await updateContactAudience({
-          id: existingMember.resendContactId,
-          unsubscribed: true,
-        });
-      }
-      return existingMember;
-    }
-  } catch (error) {
-    console.error("Error unsubscribing member:", error);
-    return {
-      error: "Error unsubscribing member",
-    };
-  }
+  await requireAdmin();
+  return saveMember(member);
 }
 
 export async function deleteMember(id: string) {
-  await authenticateUser();
+  await requireAdmin();
   try {
     const existingMember = await prisma.member.findUnique({
       where: { id },
@@ -230,7 +155,7 @@ export async function fetchMembers({
   search: string;
   filters?: MemberFilters;
 }) {
-  await authenticateUser();
+  await requireAdmin();
 
   const offset = pageNumber * pageSize;
 
@@ -326,7 +251,7 @@ export async function countFilteredMembers({
   search: string;
   filters?: MemberFilters;
 }): Promise<number> {
-  await authenticateUser();
+  await requireAdmin();
 
   try {
     const whereConditions: Record<string, unknown>[] = [];
@@ -402,7 +327,7 @@ export async function countFilteredMembers({
 }
 
 export async function fetchMemberDetails(id: string): Promise<Member | null> {
-  await authenticateUser();
+  await requireAdmin();
   try {
     const member = await prisma.member.findUnique({
       where: { id },
@@ -418,7 +343,7 @@ export async function fetchMemberDetails(id: string): Promise<Member | null> {
 }
 
 export async function updateMember(id: string, member: Member) {
-  await authenticateUser();
+  await requireAdmin();
   try {
     await prisma.member.update({
       where: { id },

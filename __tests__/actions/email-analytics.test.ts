@@ -40,38 +40,42 @@ vi.mock("@repo/db/client", () => ({
       findUnique: vi.fn(),
       update: vi.fn(),
     },
-    $transaction: vi.fn((callback) => callback({
-      emailEvent: {
-        create: vi.fn(),
-      },
-      emailSend: {
-        findUnique: vi.fn(),
-        update: vi.fn(),
-      },
-      emailRecipient: {
-        upsert: vi.fn(),
-        findUnique: vi.fn(),
-        update: vi.fn(),
-      },
-      member: {
-        findUnique: vi.fn(),
-        update: vi.fn(),
-      },
-      post: {
-        update: vi.fn(),
-      },
-    })),
+    $transaction: vi.fn((callback) =>
+      callback({
+        emailEvent: {
+          create: vi.fn(),
+        },
+        emailSend: {
+          findUnique: vi.fn(),
+          update: vi.fn(),
+        },
+        emailRecipient: {
+          upsert: vi.fn(),
+          findUnique: vi.fn(),
+          update: vi.fn(),
+        },
+        member: {
+          findUnique: vi.fn(),
+          update: vi.fn(),
+        },
+        post: {
+          update: vi.fn(),
+        },
+      }),
+    ),
   },
 }));
 
 import prisma from "@repo/db/client";
 import {
-  processEmailEvent,
   fetchEmailAnalyticsOverview,
   fetchNewsletterPerformance,
+} from "@repo/actions/admin/email-analytics";
+import {
+  processEmailEvent,
   recalculateMemberEngagement,
   createEmailSendRecord,
-} from "@repo/actions/admin/email-analytics";
+} from "@repo/actions/admin/email-events";
 
 const mockPrisma = prisma as unknown as {
   emailSend: {
@@ -116,7 +120,11 @@ describe("Email Analytics Actions", () => {
       });
 
       const payload = createDeliveredPayload("email-1", "test@example.com");
-      const result = await processEmailEvent("svix-123", "email.delivered", payload);
+      const result = await processEmailEvent(
+        "svix-123",
+        "email.delivered",
+        payload,
+      );
 
       expect(result.success).toBe(true);
       // Should not process further
@@ -127,8 +135,15 @@ describe("Email Analytics Actions", () => {
       mockPrisma.emailEvent.findUnique.mockResolvedValue(null);
       mockPrisma.emailSend.findUnique.mockResolvedValue(null);
 
-      const payload = createDeliveredPayload("unknown-email", "test@example.com");
-      const result = await processEmailEvent("svix-456", "email.delivered", payload);
+      const payload = createDeliveredPayload(
+        "unknown-email",
+        "test@example.com",
+      );
+      const result = await processEmailEvent(
+        "svix-456",
+        "email.delivered",
+        payload,
+      );
 
       expect(result.success).toBe(false);
       expect(result.error).toBe("EmailSend record not found");
@@ -140,7 +155,11 @@ describe("Email Analytics Actions", () => {
       mockPrisma.emailSend.findUnique.mockResolvedValue(emailSend);
 
       const payload = createDeliveredPayload("email-123", "test@example.com");
-      const result = await processEmailEvent("svix-delivered", "email.delivered", payload);
+      const result = await processEmailEvent(
+        "svix-delivered",
+        "email.delivered",
+        payload,
+      );
 
       expect(result.success).toBe(true);
       expect(mockPrisma.$transaction).toHaveBeenCalled();
@@ -152,7 +171,11 @@ describe("Email Analytics Actions", () => {
       mockPrisma.emailSend.findUnique.mockResolvedValue(emailSend);
 
       const payload = createOpenedPayload("email-123", "test@example.com");
-      const result = await processEmailEvent("svix-opened", "email.opened", payload);
+      const result = await processEmailEvent(
+        "svix-opened",
+        "email.opened",
+        payload,
+      );
 
       expect(result.success).toBe(true);
     });
@@ -165,9 +188,13 @@ describe("Email Analytics Actions", () => {
       const payload = createClickedPayload(
         "email-123",
         "test@example.com",
-        "https://example.com/article"
+        "https://example.com/article",
       );
-      const result = await processEmailEvent("svix-clicked", "email.clicked", payload);
+      const result = await processEmailEvent(
+        "svix-clicked",
+        "email.clicked",
+        payload,
+      );
 
       expect(result.success).toBe(true);
     });
@@ -178,7 +205,11 @@ describe("Email Analytics Actions", () => {
       mockPrisma.emailSend.findUnique.mockResolvedValue(emailSend);
 
       const payload = createBouncedPayload("email-123", "bounce@example.com");
-      const result = await processEmailEvent("svix-bounced", "email.bounced", payload);
+      const result = await processEmailEvent(
+        "svix-bounced",
+        "email.bounced",
+        payload,
+      );
 
       expect(result.success).toBe(true);
     });
@@ -189,7 +220,11 @@ describe("Email Analytics Actions", () => {
       mockPrisma.emailSend.findUnique.mockResolvedValue(emailSend);
 
       const payload = createComplainedPayload("email-123", "spam@example.com");
-      const result = await processEmailEvent("svix-complained", "email.complained", payload);
+      const result = await processEmailEvent(
+        "svix-complained",
+        "email.complained",
+        payload,
+      );
 
       expect(result.success).toBe(true);
     });
@@ -211,7 +246,11 @@ describe("Email Analytics Actions", () => {
         },
       };
 
-      const result = await processEmailEvent("svix-unknown", "email.unknown", payload);
+      const result = await processEmailEvent(
+        "svix-unknown",
+        "email.unknown",
+        payload,
+      );
 
       expect(result.success).toBe(true);
       expect(mockPrisma.emailEvent.create).toHaveBeenCalled();
@@ -222,10 +261,10 @@ describe("Email Analytics Actions", () => {
     it("should calculate analytics overview correctly", async () => {
       mockPrisma.emailSend.count
         .mockResolvedValueOnce(1000) // total sent
-        .mockResolvedValueOnce(950)  // delivered
-        .mockResolvedValueOnce(400)  // opened
-        .mockResolvedValueOnce(100)  // clicked
-        .mockResolvedValueOnce(20);  // bounced
+        .mockResolvedValueOnce(950) // delivered
+        .mockResolvedValueOnce(400) // opened
+        .mockResolvedValueOnce(100) // clicked
+        .mockResolvedValueOnce(20); // bounced
 
       const result = await fetchEmailAnalyticsOverview();
 
@@ -277,9 +316,15 @@ describe("Email Analytics Actions", () => {
           {
             ...mockEmailSend,
             recipients: [
-              createMockEmailRecipient(mockEmailSend.id, "r1@example.com", { clicked: true }),
-              createMockEmailRecipient(mockEmailSend.id, "r2@example.com", { clicked: false }),
-              createMockEmailRecipient(mockEmailSend.id, "r3@example.com", { bounced: true }),
+              createMockEmailRecipient(mockEmailSend.id, "r1@example.com", {
+                clicked: true,
+              }),
+              createMockEmailRecipient(mockEmailSend.id, "r2@example.com", {
+                clicked: false,
+              }),
+              createMockEmailRecipient(mockEmailSend.id, "r3@example.com", {
+                bounced: true,
+              }),
             ],
           },
         ],
@@ -398,7 +443,7 @@ describe("Email Analytics Actions", () => {
         "post-1",
         "Newsletter Subject",
         "sender@example.com",
-        150
+        150,
       );
 
       expect(result).toBe(mockEmailSend.id);
@@ -425,7 +470,7 @@ describe("Email Analytics Actions", () => {
         "post-1",
         "Newsletter",
         "sender@example.com",
-        200
+        200,
       );
 
       expect(mockPrisma.post.update).toHaveBeenCalledWith({
@@ -444,7 +489,7 @@ describe("Email Analytics Actions", () => {
         null, // No post ID
         "Standalone Email",
         "sender@example.com",
-        50
+        50,
       );
 
       expect(mockPrisma.post.update).not.toHaveBeenCalled();

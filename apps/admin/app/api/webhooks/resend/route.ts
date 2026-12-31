@@ -1,8 +1,8 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { Webhook } from "svix";
-import type { ResendWebhookEvent } from "@repo/actions";
-import { processEmailEvent } from "@repo/actions";
+import type { ResendWebhookEvent } from "@repo/actions/server";
+import { processEmailEvent } from "@repo/actions/server";
 
 const webhookSecret = process.env.RESEND_WEBHOOK_SECRET;
 

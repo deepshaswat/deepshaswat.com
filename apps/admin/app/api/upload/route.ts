@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { NextResponse } from "next/server";
+import { requireAdmin } from "@repo/actions/server";
 
 interface UploadRequestBody {
   fileType: string;
@@ -16,11 +17,30 @@ const s3 = new S3Client({
   },
 });
 
+// Allowlist of raster image MIME types -> file extension; excludes svg+xml and any active-content types
+const ALLOWED_MIME_EXTENSIONS: Record<string, string> = {
+  "image/png": "png",
+  "image/jpeg": "jpg",
+  "image/jpg": "jpg",
+  "image/webp": "webp",
+  "image/gif": "gif",
+};
+
 export async function POST(request: Request): Promise<NextResponse> {
+  await requireAdmin();
   try {
     const body = (await request.json()) as UploadRequestBody;
     const { fileType } = body;
-    const fileExtension = fileType.split("/")[1] ?? "bin";
+
+    // Reject missing or non-allowlisted MIME types before presigning; extension derives from the map, not client input
+    const fileExtension = ALLOWED_MIME_EXTENSIONS[fileType];
+    if (!fileExtension) {
+      return NextResponse.json(
+        { error: "Unsupported file type" },
+        { status: 400 },
+      );
+    }
+
     const key = `${crypto.randomUUID()}.${fileExtension}`;
 
     // Create the command for the PUT operation

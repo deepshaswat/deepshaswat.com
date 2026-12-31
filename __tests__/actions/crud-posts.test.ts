@@ -50,13 +50,17 @@ vi.mock("../../packages/actions/src/common/resend", () => ({
   sendNewsletter: vi.fn().mockResolvedValue({ success: true }),
 }));
 
-vi.mock("../../packages/actions/src/web/redis-client", () => ({
+vi.mock("../../packages/actions/src/common/post-cache", () => ({
   invalidatePostCache: vi.fn(),
   invalidateBlogContentCache: vi.fn(),
 }));
 
 import prisma from "@repo/db/client";
-import { createPost, updatePost, publishPost } from "@repo/actions/admin/crud-posts";
+import {
+  createPost,
+  updatePost,
+  publishPost,
+} from "@repo/actions/admin/crud-posts";
 
 const mockPrisma = prisma as unknown as {
   post: {
@@ -165,7 +169,10 @@ describe("Posts CRUD Actions", () => {
         content: "Test content",
         postUrl: "test-post-tags",
         authorId: "author-1",
-        tags: [{ id: "tag-1", slug: "tag-1" }, { id: "tag-2", slug: "tag-2" }],
+        tags: [
+          { id: "tag-1", slug: "tag-1" },
+          { id: "tag-2", slug: "tag-2" },
+        ],
         metaData: {
           title: null,
           description: null,
@@ -251,14 +258,17 @@ describe("Posts CRUD Actions", () => {
             twitterImage: null,
           },
         },
-        "post-1"
+        "post-1",
       );
 
       expect(result.success).toBe(true);
     });
 
     it("should return error when updating to existing URL", async () => {
-      const existingPost = createMockPost({ id: "different-post", postUrl: "existing-url" });
+      const existingPost = createMockPost({
+        id: "different-post",
+        postUrl: "existing-url",
+      });
       mockPrisma.post.findUnique.mockResolvedValue(existingPost);
 
       const result = await updatePost(
@@ -284,7 +294,7 @@ describe("Posts CRUD Actions", () => {
             twitterImage: null,
           },
         },
-        "post-1"
+        "post-1",
       );
 
       expect(result.error).toBe("Post URL already exists");
@@ -322,7 +332,7 @@ describe("Posts CRUD Actions", () => {
             twitterImage: null,
           },
         },
-        "post-1"
+        "post-1",
       );
 
       expect(mockPrisma.tagOnPost.deleteMany).toHaveBeenCalled();
@@ -353,7 +363,7 @@ describe("Posts CRUD Actions", () => {
           tags: [],
           author: { name: "Author" },
         },
-        "# Markdown content"
+        "# Markdown content",
       );
 
       expect(result.success).toBe(true);
@@ -363,7 +373,7 @@ describe("Posts CRUD Actions", () => {
           data: expect.objectContaining({
             status: "PUBLISHED",
           }),
-        })
+        }),
       );
     });
 
@@ -392,7 +402,7 @@ describe("Posts CRUD Actions", () => {
           tags: [],
           author: { name: "Author" },
         },
-        "# Markdown content"
+        "# Markdown content",
       );
 
       expect(result.success).toBe(true);
@@ -402,7 +412,7 @@ describe("Posts CRUD Actions", () => {
             status: "SCHEDULED",
             publishDate: futureDate,
           }),
-        })
+        }),
       );
     });
 
@@ -428,7 +438,7 @@ describe("Posts CRUD Actions", () => {
           tags: [],
           author: { name: "Author" },
         },
-        "# Newsletter content"
+        "# Newsletter content",
       );
 
       expect(result.success).toBe(true);
@@ -438,7 +448,7 @@ describe("Posts CRUD Actions", () => {
             status: "PUBLISHED",
             isNewsletter: true,
           }),
-        })
+        }),
       );
     });
 
@@ -446,7 +456,9 @@ describe("Posts CRUD Actions", () => {
       const futureDate = new Date();
       futureDate.setDate(futureDate.getDate() + 3);
 
-      const mockPost = createMockScheduledPost(futureDate, { isNewsletter: true });
+      const mockPost = createMockScheduledPost(futureDate, {
+        isNewsletter: true,
+      });
       mockPrisma.post.update.mockResolvedValue(mockPost);
 
       const result = await publishPost(
@@ -467,7 +479,7 @@ describe("Posts CRUD Actions", () => {
           tags: [],
           author: { name: "Author" },
         },
-        "# Newsletter content"
+        "# Newsletter content",
       );
 
       expect(result.success).toBe(true);
@@ -478,7 +490,7 @@ describe("Posts CRUD Actions", () => {
             isNewsletter: true,
             publishDate: futureDate,
           }),
-        })
+        }),
       );
     });
 
@@ -503,7 +515,7 @@ describe("Posts CRUD Actions", () => {
           tags: [],
           author: { name: "Author" },
         },
-        "# Markdown content"
+        "# Markdown content",
       );
 
       expect(result.error).toBe("Error publishing post");

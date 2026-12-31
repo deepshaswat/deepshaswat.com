@@ -44,10 +44,10 @@ import {
   fetchMemberDetails,
   updateMember,
   deleteMember,
-  unsubscribeMember,
   totalMembers,
   importMembers,
 } from "@repo/actions/admin/crud-member";
+import { unsubscribeMember } from "@repo/actions/web/subscribe";
 import {
   addContactToAudience,
   updateContactAudience,
@@ -144,7 +144,7 @@ describe("Member CRUD Actions", () => {
           firstName: "Test",
           lastName: "User",
           unsubscribed: false,
-        })
+        }),
       ).rejects.toThrow("Database error");
     });
   });
@@ -192,7 +192,7 @@ describe("Member CRUD Actions", () => {
               },
             ],
           },
-        })
+        }),
       );
     });
 
@@ -212,7 +212,7 @@ describe("Member CRUD Actions", () => {
           where: {
             AND: [{ unsubscribed: false }],
           },
-        })
+        }),
       );
     });
 
@@ -229,7 +229,7 @@ describe("Member CRUD Actions", () => {
         expect.objectContaining({
           skip: 40,
           take: 20,
-        })
+        }),
       );
     });
   });
@@ -359,7 +359,8 @@ describe("Member CRUD Actions", () => {
 
       const result = await unsubscribeMember(member.email);
 
-      expect(result).toEqual(member);
+      // The public answer never holds member data
+      expect(result).toEqual({ success: true });
       expect(mockPrisma.member.update).not.toHaveBeenCalled();
     });
   });
@@ -390,8 +391,10 @@ describe("Member CRUD Actions", () => {
         { email: "import2@example.com", firstName: "Import", lastName: "Two" },
       ]);
 
-      expect(result.success).toBe("Members imported successfully");
+      expect(result.success).toBe(true);
       expect(result.count).toBe(2);
+      expect(result.imported).toBe(2);
+      expect(result.failed).toBe(0);
     });
 
     it("should handle import errors", async () => {
@@ -402,7 +405,10 @@ describe("Member CRUD Actions", () => {
         { email: "error@example.com", firstName: "Error", lastName: "Test" },
       ]);
 
-      expect(result.error).toBe("Error importing members");
+      // importMembers now handles a bad row per-row instead of aborting the whole
+      // import: the failing row is counted, others (none here) still succeed.
+      expect(result.failed).toBe(1);
+      expect(result.imported).toBe(0);
     });
   });
 });

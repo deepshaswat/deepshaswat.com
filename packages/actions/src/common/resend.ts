@@ -1,9 +1,11 @@
-"use server";
-
+// Internal: no "use server" here. Anyone could send mail to the whole list
+// otherwise. The admin reaches this through admin/newsletter.ts.
+import { createHash } from "node:crypto";
 import { Resend } from "resend";
 import { EmailTemplate, NewsletterTemplate } from "./email-template";
 import { PostListType } from "./types";
-import { createEmailSendRecord } from "../admin/email-analytics";
+import { createEmailSendRecord } from "../admin/email-events";
+import prisma from "@repo/db/client";
 
 const resendApiKey = process.env.RESEND_API_KEY;
 
@@ -59,7 +61,8 @@ export const sendNewsletter = async ({
 }: SendNewsletterProps) => {
   let sendDate;
   if (sendData.status === "PUBLISHED") {
-    sendDate = new Date(Date.now() + 100 * 60).toISOString();
+    // Fix: 100*60 ms was only 6s; schedule 1 minute out so the "send now" case is valid.
+    sendDate = new Date(Date.now() + 60 * 1000).toISOString();
   } else {
     sendDate = new Date(sendData.publishDate).toISOString();
   }
@@ -104,21 +107,24 @@ export const sendBroadcastNewsletter = async ({
 }: SendNewsletterProps) => {
   let sendDate;
   if (sendData.status === "PUBLISHED") {
-    sendDate = new Date(Date.now() + 100 * 60).toISOString();
+    // Fix: 100*60 ms was only 6s; schedule 1 minute out so the "send now" case is valid.
+    sendDate = new Date(Date.now() + 60 * 1000).toISOString();
   } else {
     sendDate = new Date(sendData.publishDate).toISOString();
   }
 
   try {
-    // Get audience contact count for tracking
+    // Fix: store the REAL subscribed-member count instead of a hardcoded 100 (audiences.get exposes no count).
     let recipientCount = 0;
     try {
-      const { data: audienceData } = await resend.audiences.get(audienceId);
-      // Estimate based on contacts - actual count may differ
-      recipientCount = 100; // Default estimate, Resend doesn't expose count directly
+      recipientCount = await prisma.member.count({
+        where: { unsubscribed: false },
+      });
     } catch (e) {
-      console.warn("Could not fetch audience count:", e);
+      console.warn("Could not count subscribed members:", e);
     }
+    // Guard against 0/undefined so stored emailsSent stays a sensible analytics denominator.
+    if (!recipientCount || recipientCount < 1) recipientCount = 1;
 
     // Resend limits the broadcast `name` field to 70 characters, so cap it.
     // The name is only an internal label in the Resend dashboard, not shown to
@@ -182,6 +188,85 @@ export const sendBroadcastNewsletter = async ({
       error: "Failed to send newsletter",
     };
   }
+};
+
+// Re-broadcast an already-published newsletter to the whole audience (same path as publish-now).
+export const resendNewsletter = async ({
+  post,
+  markdown,
+}: {
+  post: PostListType;
+  markdown: string;
+}) => {
+  if (!post.isNewsletter) {
+    return { error: "Post is not a newsletter" };
+  }
+  if (post.status !== "PUBLISHED") {
+    return { error: "Newsletter must be published first" };
+  }
+
+  return sendBroadcastNewsletter({
+    post,
+    sendData: { status: "PUBLISHED", publishDate: new Date().toISOString() },
+    markdown,
+  });
+};
+
+// Send a published newsletter directly to a specified list of individual email addresses.
+export const sendNewsletterToIndividuals = async ({
+  post,
+  markdown,
+  emails,
+}: {
+  post: PostListType;
+  markdown: string;
+  emails: string[];
+}) => {
+  if (!post.isNewsletter) {
+    return { error: "Post is not a newsletter" };
+  }
+  if (post.status !== "PUBLISHED") {
+    return { error: "Newsletter must be published first" };
+  }
+
+  const emailRegex = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+  const validEmails = emails
+    .map((email) => email.trim())
+    .filter((email) => emailRegex.test(email));
+
+  if (validEmails.length === 0) {
+    return { error: "No valid email addresses" };
+  }
+
+  if (validEmails.length > 100) {
+    return { error: "At most 100 addresses at a time" };
+  }
+
+  // One request for all, so it can't stop half way. The key makes a second
+  // click within the hour return the first result and send nothing again.
+  const key = createHash("sha256")
+    .update([post.id, markdown, ...validEmails].join("\n"))
+    .digest("hex");
+  const { error } = await resend.batch.send(
+    validEmails.map((email) => ({
+      from: "Shaswat Deep <contact@mail.deepshaswat.com>",
+      to: email,
+      replyTo: "hi@deepshaswat.com",
+      subject: post.title,
+      react: NewsletterTemplate({ post, markdown }),
+    })),
+    { idempotencyKey: `${key}-${new Date().toISOString().slice(0, 13)}` },
+  );
+  if (error) {
+    console.error("Error sending to individuals:", error);
+    return { error: "Failed to send newsletter" };
+  }
+
+  return {
+    success: true,
+    sent: validEmails.length,
+    failed: emails.length - validEmails.length,
+  };
 };
 
 interface AddContactToAudienceProps {

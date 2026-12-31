@@ -54,6 +54,47 @@ vi.mock("next/link", () => ({
   ),
 }));
 
+// Mock Clerk server-side auth. Server actions now call auth()/currentUser from
+// "@clerk/nextjs/server", which pulls in `server-only` and throws under the jsdom
+// test environment; this returns an authenticated stub so action tests run.
+vi.mock("@clerk/nextjs/server", () => ({
+  auth: vi.fn(() => Promise.resolve({ userId: "test-user-id" })),
+  currentUser: vi.fn(() =>
+    Promise.resolve({
+      id: "test-user-id",
+      firstName: "Test",
+      lastName: "User",
+      emailAddresses: [{ emailAddress: "test@example.com" }],
+      imageUrl: "",
+    }),
+  ),
+}));
+
+// Action tests run as the admin. The tests in __tests__/security use the real one.
+vi.mock("./packages/actions/src/common/require-admin", () => ({
+  requireAdmin: vi.fn(() => Promise.resolve()),
+}));
+
+// Mock the Redis client so the rate limiter (and any direct cache use) is inert
+// in tests — no real connection, no open handles — and never blocks or alters
+// action results (INCR returns 1 => always under limit).
+vi.mock("@repo/db/redis", () => {
+  const stub = {
+    multi: () => ({
+      set: vi.fn().mockReturnThis(),
+      incr: vi.fn().mockReturnThis(),
+      exec: vi.fn().mockResolvedValue([
+        [null, "OK"],
+        [null, 1],
+      ]),
+    }),
+    get: vi.fn().mockResolvedValue(null),
+    set: vi.fn().mockResolvedValue("OK"),
+    del: vi.fn().mockResolvedValue(1),
+  };
+  return { getRedisClient: () => stub, default: () => stub };
+});
+
 // Mock window.matchMedia for components that use media queries
 Object.defineProperty(window, "matchMedia", {
   writable: true,

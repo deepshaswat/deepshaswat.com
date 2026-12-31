@@ -95,6 +95,47 @@ Email Delivery (Resend) / Storage (S3)
 - Contact form
 - Unsubscribe functionality
 
+## How We Work
+
+This repo is public. Never write keys, internal addresses, customer data or private project names into it.
+
+### From an order to production
+
+1. The owner gives the order. Talking about a plan is not an order.
+2. Work on a branch of its own, never on `main`.
+3. Read the code the change touches and list the cases before building. For a bug, write the failing test first.
+4. Run the types, lint and tests of what you touched: `yarn type-check`, `yarn lint`, `yarn test:run`.
+5. For anything a person sees, take pictures at 390 px and 1280 px and look at them.
+6. Review the diff with `/code-review`. Fix what it finds, for at most three rounds.
+7. Merge the latest `main` into the branch, then push once and open a pull request.
+8. Merge when every GitHub check is green, then open the live page and look at it.
+
+The owner alone decides on: the go for a build, every push and merge, a new design, and anything that costs money, publishes or sends mail.
+
+### Skills and plugins
+
+| When                         | Use                                                                                              |
+| ---------------------------- | ------------------------------------------------------------------------------------------------ |
+| Any writing                  | `unslop`                                                                                         |
+| Any `.ts` or `.tsx`          | `typescript-best-practices`, `principle-type-system-discipline`, `principle-boundary-discipline` |
+| React and Next.js code       | `vercel:react-best-practices`                                                                    |
+| Anything a person looks at   | `ux-laws`, and `frontend-design` for a new page                                                  |
+| Every diff before a push     | `/code-review`                                                                                   |
+| Sign-in, server actions, API | `/security-review`                                                                               |
+| Is it over-built?            | `ponytail:ponytail-review`                                                                       |
+| A large or messy diff        | `thermo-nuclear-code-quality-review`                                                             |
+| This file is out of date     | `claude-md-management:claude-md-improver`                                                        |
+
+`graphify` is optional here, because plain search is quick enough at this size. Its output folder is ignored by git.
+
+### Server actions are public addresses
+
+Anyone can call any function exported from a `"use server"` file over HTTP, on the public site too.
+
+- An admin action calls `await requireAdmin()` first (`packages/actions/src/common/require-admin.ts`).
+- A helper that is not an action lives in a file without `"use server"`. Route handlers import it from `@repo/actions/server`.
+- `__tests__/security/actions-auth.test.ts` calls every action signed out and fails when one answers. A public action has to be listed there, with the reason.
+
 ## Restrictions & Constraints
 
 ### Technical Constraints

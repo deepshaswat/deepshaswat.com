@@ -6,9 +6,7 @@ import {
   fetchPublishedPosts,
   fetchPublishedPostsCount,
   getArticlesCount,
-  setArticlesCount,
   getArticlesPosts,
-  setArticlesPosts,
 } from "@repo/actions";
 import { cacheService } from "../index-db";
 import { Base } from "../posts/base-static";
@@ -50,7 +48,6 @@ export function ArticlesListPage() {
 
       if (typeof freshCount === "number" && freshCount >= 0) {
         setPostsCount(freshCount);
-        await setArticlesCount(freshCount);
         await cacheService.setCachedCount("articles", freshCount);
       }
     } catch (_error) {
@@ -91,7 +88,6 @@ export function ArticlesListPage() {
 
       if (Array.isArray(freshPosts) && freshPosts.length > 0) {
         updatePosts(freshPosts);
-        await setArticlesPosts(option, freshPosts);
         await cacheService.setCachedItems(
           option as "articles" | "featured-posts",
           freshPosts,

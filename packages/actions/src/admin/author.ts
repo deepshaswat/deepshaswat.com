@@ -1,50 +1,29 @@
 "use server";
 
-import prisma from "@repo/db/client";
-import { currentUser } from "@clerk/nextjs/server";
+import { auth } from "@clerk/nextjs/server";
+import { findAuthor } from "../common/current-author";
 
 export async function createAuthor() {
-  const user = await currentUser();
-
-  if (!user) {
+  const { userId } = await auth();
+  if (!userId) {
     console.error("No user found");
     return { error: "No user found" };
   }
 
-  // add author to db under try catch
   try {
-    const existingAuthor = await prisma.author.findUnique({
-      where: { clerkId: user.id },
-    });
-
-    if (!existingAuthor) {
-      const newAuthor = await prisma.author.create({
-        data: {
-          clerkId: user.id,
-          name: `${user.firstName || ""} ${user.lastName || ""}`.trim(),
-          email: user.emailAddresses[0]?.emailAddress || "",
-          imageUrl: user.imageUrl || "",
-          role: "ADMIN",
-        },
-      });
-      return {
-        id: newAuthor.id,
-        name: newAuthor.name,
-        email: newAuthor.email,
-        imageUrl: newAuthor.imageUrl,
-        role: newAuthor.role,
-      };
+    const author = await findAuthor(userId);
+    if (!author) {
+      return { error: "This account is not an author of this site" };
     }
-    // Return existing author
     return {
-      id: existingAuthor.id,
-      name: existingAuthor.name,
-      email: existingAuthor.email,
-      imageUrl: existingAuthor.imageUrl,
-      role: existingAuthor.role,
+      id: author.id,
+      name: author.name,
+      email: author.email,
+      imageUrl: author.imageUrl,
+      role: author.role,
     };
   } catch (error) {
-    console.error("Error creating author:", error);
-    return { error: "Error creating author" };
+    console.error("Error finding author:", error);
+    return { error: "Error finding author" };
   }
 }

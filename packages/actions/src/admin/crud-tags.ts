@@ -1,27 +1,21 @@
 "use server";
 
+import { requireAdmin } from "../common/require-admin";
 import prisma from "@repo/db/client";
-import { SignedIn } from "@clerk/nextjs";
-import { redirect } from "next/navigation";
 
 // Import your validation schema
 import { tagSchema, updateTagSchema } from "@repo/schema";
 import { Tags } from "../common/types";
 
-async function authenticateUser() {
-  const sign = await SignedIn;
-  if (!sign) {
-    redirect("/sign-in");
-  }
-}
-
 async function fetchAllTagsFromTagOnPost() {
-  // await authenticateUser();
   try {
     const tags = await prisma.tagOnPost.findMany({
-      include: {
-        post: true,
-        tag: true,
+      where: { post: { status: "PUBLISHED" } },
+      select: {
+        postId: true,
+        tag: {
+          select: { id: true, slug: true, description: true, imageUrl: true },
+        },
       },
       orderBy: {
         tag: {
@@ -37,7 +31,6 @@ async function fetchAllTagsFromTagOnPost() {
 }
 
 async function fetchTagsFromTagOnPost({ postId }: { postId: string }) {
-  // await authenticateUser();
   try {
     const tags = await prisma.tagOnPost.findMany({
       where: {
@@ -50,7 +43,6 @@ async function fetchTagsFromTagOnPost({ postId }: { postId: string }) {
             slug: true,
             description: true,
             imageUrl: true,
-            posts: true,
           },
         },
       },
@@ -68,7 +60,7 @@ async function fetchTagsFromTagOnPost({ postId }: { postId: string }) {
 }
 
 async function fetchAllTagsWithPostCount(): Promise<Tags[]> {
-  // await authenticateUser();
+  await requireAdmin();
   try {
     const tags = await prisma.tag.findMany({
       include: {
@@ -100,7 +92,7 @@ interface TagIterface {
 }
 
 async function fetchTagDetails(slug: string) {
-  // await authenticateUser();
+  await requireAdmin();
   try {
     const existingTag = await prisma.tag.findUnique({
       where: { slug },
@@ -120,7 +112,7 @@ async function fetchTagDetails(slug: string) {
 }
 
 async function createTagAction(data: TagIterface) {
-  await authenticateUser();
+  await requireAdmin();
   const validatedData = tagSchema.safeParse(data);
 
   if (!validatedData.success) {
@@ -170,7 +162,7 @@ interface UpdateTagInterface {
 }
 
 async function updateTagAction(data: UpdateTagInterface) {
-  await authenticateUser();
+  await requireAdmin();
   // Validate the incoming data
   const validatedData = updateTagSchema.safeParse(data);
 
@@ -208,18 +200,20 @@ async function updateTagAction(data: UpdateTagInterface) {
 }
 
 async function deleteTagAction(slug: string) {
-  await authenticateUser();
+  await requireAdmin();
   try {
-    await prisma.tag.delete({
-      where: { slug },
-    });
+    // Remove TagOnPost join rows before deleting the tag so none dangle with a null tag (mirrors updatePost cleanup)
+    // In one transaction, so that a failed delete doesn't take the tag off its posts.
+    await prisma.$transaction([
+      prisma.tagOnPost.deleteMany({ where: { tag: { slug } } }),
+      prisma.tag.delete({ where: { slug } }),
+    ]);
 
     return true;
   } catch (error) {
     console.error("Failed to delete tag:", error);
     throw new Error("Failed to delete tag");
   }
-  return false;
 }
 
 export {

@@ -37,7 +37,7 @@ export interface PostListType {
   excerpt: string;
   featured: boolean;
   tags: TagOnPost[];
-  author: Author;
+  author: Pick<Author, "id" | "name" | "imageUrl">;
   metadataTitle: string;
   metadataDescription: string;
   metadataImageUrl: string;

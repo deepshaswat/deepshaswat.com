@@ -68,7 +68,13 @@ const SingleImageDropzone = React.forwardRef<HTMLInputElement, InputProps>(
       isDragAccept,
       isDragReject,
     } = useDropzone({
-      accept: { "image/*": [] },
+      // The same types the upload route takes
+      accept: {
+        "image/png": [],
+        "image/jpeg": [],
+        "image/webp": [],
+        "image/gif": [],
+      },
       multiple: false,
       disabled,
       onDrop: (droppedFiles) => {

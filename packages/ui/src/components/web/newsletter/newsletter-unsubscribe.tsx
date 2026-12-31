@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState } from "react";
-import { useRouter } from "next/navigation";
 import { Loader2, Mail, CheckCircle2, XCircle } from "lucide-react";
 import { unsubscribeMember } from "@repo/actions";
 import {
@@ -17,7 +16,6 @@ import { Input } from "../../ui/input";
 import { Alert, AlertDescription, AlertTitle } from "../../ui/alert";
 
 export function NewsletterUnsubscribe() {
-  const router = useRouter();
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<
     "idle" | "loading" | "success" | "error"
@@ -29,24 +27,14 @@ export function NewsletterUnsubscribe() {
     setStatus("loading");
 
     try {
-      // Simulate API call
       await unsubscribeMember(email);
-
-      // Email validation
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.exec(email)) {
-        throw new Error("Please enter a valid email address");
-      }
-
       setStatus("success");
-    } catch (error) {
-      setStatus("error");
+    } catch {
+      // Next.js hides the server's own message, so say what to do instead
       setErrorMessage(
-        error instanceof Error ? error.message : "An error occurred",
+        "You are still subscribed. Please try again later, or write to hi@deepshaswat.com and I'll take you off the list.",
       );
-    } finally {
-      setStatus("idle");
-      setEmail("");
-      router.push("/");
+      setStatus("error");
     }
   };
 

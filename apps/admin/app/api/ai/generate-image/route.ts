@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { VertexAI } from "@google-cloud/vertexai";
+import { requireAdmin } from "@repo/actions/server";
 
 interface ImageGenerationRequest {
   prompt: string;
@@ -30,6 +31,7 @@ function getVertexAI(): VertexAI | null {
 }
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
+  await requireAdmin();
   try {
     const requestData = (await request.json()) as ImageGenerationRequest;
     const { prompt, style = "photorealistic" } = requestData;

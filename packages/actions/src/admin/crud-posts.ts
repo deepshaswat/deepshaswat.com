@@ -1,23 +1,15 @@
 "use server";
 
-import { SignedIn } from "@clerk/nextjs";
-import { redirect } from "next/navigation";
+import { requireAdmin } from "../common/require-admin";
 import { revalidatePath } from "next/cache";
 
 import prisma from "@repo/db/client";
 import { PostListType, PostType } from "../common/types";
-import { sendBroadcastNewsletter, sendNewsletter } from "../common/resend";
+import { sendBroadcastNewsletter } from "../common/resend";
 import {
   invalidatePostCache,
   invalidateBlogContentCache,
-} from "../web/redis-client";
-
-async function authenticateUser() {
-  const sign = await SignedIn;
-  if (!sign) {
-    redirect("/sign-in");
-  }
-}
+} from "../common/post-cache";
 
 // Normalize a comma-separated SEO keywords string: trim whitespace around each
 // keyword and drop empty entries, so values like "a ,  b ," persist as "a, b".
@@ -31,7 +23,7 @@ function normalizeKeywords(keywords: string | undefined | null): string {
 }
 
 async function createPost(data: PostType) {
-  await authenticateUser();
+  await requireAdmin();
   try {
     const existingPost = await prisma.post.findUnique({
       where: { postUrl: data.postUrl },
@@ -79,13 +71,6 @@ async function createPost(data: PostType) {
       });
     }
 
-    await prisma.tagOnPost.findMany({
-      where: {
-        postId: newPost.id,
-        tagId: { in: data.tags.map((tag) => tag.id) },
-      },
-    });
-
     const updatedPost = await prisma.post.findUnique({
       where: { id: newPost.id },
       include: { tags: true },
@@ -95,9 +80,13 @@ async function createPost(data: PostType) {
       if (updatedPost.isNewsletter) {
         revalidatePath("/newsletter");
         await invalidatePostCache("newsletters");
+        // Also invalidate the articles list so a reclassified post doesn't linger there.
+        await invalidatePostCache("articles");
       } else {
         revalidatePath("/articles");
         await invalidatePostCache("articles");
+        // Also invalidate the newsletters list so a reclassified post doesn't linger there.
+        await invalidatePostCache("newsletters");
       }
       await invalidateBlogContentCache(updatedPost.postUrl);
     }
@@ -110,7 +99,7 @@ async function createPost(data: PostType) {
 }
 
 async function updatePost(data: PostType, postId: string) {
-  await authenticateUser();
+  await requireAdmin();
   const post: PostType = {
     title: data.title,
     content: data.content,
@@ -155,9 +144,13 @@ async function updatePost(data: PostType, postId: string) {
       return { error: "Post URL already exists" };
     }
 
-    await prisma.tagOnPost.deleteMany({
-      where: { postId },
+    // Capture the current slug before updating so we can invalidate the OLD
+    // url's cache if the slug changes below.
+    const currentPost = await prisma.post.findUnique({
+      where: { id: postId },
+      select: { postUrl: true },
     });
+    const oldPostUrl = currentPost?.postUrl;
 
     const updatedPost = await prisma.post.update({
       where: { id: postId },
@@ -188,6 +181,10 @@ async function updatePost(data: PostType, postId: string) {
       },
     });
 
+    // After the update, so that a failed save leaves the old tags in place.
+    await prisma.tagOnPost.deleteMany({
+      where: { postId },
+    });
     if (post.tags && post.tags.length > 0) {
       await prisma.tagOnPost.createMany({
         data: post.tags.map((tag) => ({
@@ -196,13 +193,6 @@ async function updatePost(data: PostType, postId: string) {
         })),
       });
     }
-
-    await prisma.tagOnPost.findMany({
-      where: {
-        postId: updatedPost.id,
-        tagId: { in: post.tags.map((tag) => tag.id) },
-      },
-    });
 
     const finalUpdatedPost = await prisma.post.findUnique({
       where: { id: updatedPost.id },
@@ -213,12 +203,23 @@ async function updatePost(data: PostType, postId: string) {
       if (finalUpdatedPost.isNewsletter) {
         revalidatePath("/newsletter");
         await invalidatePostCache("newsletters");
+        // Also invalidate the articles list so a reclassified post doesn't linger there.
+        await invalidatePostCache("articles");
       } else {
         revalidatePath("/articles");
         await invalidatePostCache("articles");
+        // Also invalidate the newsletters list so a reclassified post doesn't linger there.
+        await invalidatePostCache("newsletters");
       }
       revalidatePath(`/${finalUpdatedPost.postUrl}`);
       await invalidateBlogContentCache(finalUpdatedPost.postUrl);
+    }
+
+    // If the slug changed, invalidate the OLD url so stale content doesn't
+    // linger at the previous path.
+    if (oldPostUrl && oldPostUrl !== updatedPost.postUrl) {
+      await invalidateBlogContentCache(oldPostUrl);
+      revalidatePath(`/${oldPostUrl}`);
     }
 
     return { post: finalUpdatedPost, success: true };
@@ -236,7 +237,7 @@ async function publishPost(
   post: PostListType,
   markdown: string,
 ) {
-  await authenticateUser();
+  await requireAdmin();
 
   let data = {};
   if (publishType === "newsletter" && scheduleType === "now") {
@@ -254,12 +255,14 @@ async function publishPost(
   } else if (publishType === "blog" && scheduleType === "now") {
     data = {
       status: "PUBLISHED",
+      isNewsletter: false,
       publishDate: new Date(),
     };
   } else if (publishType === "blog" && scheduleType === "later") {
     data = {
       status: "SCHEDULED",
       publishDate: publishDate,
+      isNewsletter: false,
     };
   }
 
@@ -277,9 +280,13 @@ async function publishPost(
       if (publishType === "newsletter") {
         revalidatePath("/newsletter");
         await invalidatePostCache("newsletters");
+        // Also invalidate the articles list so a reclassified post doesn't linger there.
+        await invalidatePostCache("articles");
       } else {
         revalidatePath("/articles");
         await invalidatePostCache("articles");
+        // Also invalidate the newsletters list so a reclassified post doesn't linger there.
+        await invalidatePostCache("newsletters");
       }
       revalidatePath(`/${updatedPost.postUrl}`);
       await invalidateBlogContentCache(updatedPost.postUrl);
@@ -289,6 +296,43 @@ async function publishPost(
   } catch (error) {
     console.error("Error publishing post:", error);
     return { error: "Error publishing post" };
+  }
+}
+
+// Revert a post from PUBLISHED/SCHEDULED back to DRAFT and refresh all affected caches.
+export async function unpublishPost(postId: string) {
+  await requireAdmin();
+  try {
+    const existing = await prisma.post.findUnique({
+      where: { id: postId },
+      select: { status: true, postUrl: true },
+    });
+
+    if (!existing) {
+      return { error: "Post not found" };
+    }
+
+    if (existing.status === "DELETED") {
+      return { error: "Cannot unpublish a deleted post" };
+    }
+
+    const post = await prisma.post.update({
+      where: { id: postId },
+      data: { status: "DRAFT" },
+      include: { tags: true, author: true },
+    });
+
+    await invalidatePostCache("articles");
+    await invalidatePostCache("newsletters");
+    await invalidateBlogContentCache(existing.postUrl);
+    revalidatePath("/articles");
+    revalidatePath("/newsletter");
+    revalidatePath(`/${existing.postUrl}`);
+
+    return { post };
+  } catch (error) {
+    console.error("Error unpublishing post:", error);
+    return { error: "Error unpublishing post" };
   }
 }
 

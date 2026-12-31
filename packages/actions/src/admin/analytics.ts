@@ -1,5 +1,6 @@
 "use server";
 
+import { requireAdmin } from "../common/require-admin";
 import prisma from "@repo/db/client";
 import { PostListType } from "../common/types";
 
@@ -22,6 +23,7 @@ export interface AnalyticsData {
 }
 
 export async function fetchAnalyticsData(): Promise<AnalyticsData> {
+  await requireAdmin();
   const [
     postsByStatusRaw,
     membersByMonthData,
@@ -94,6 +96,7 @@ async function fetchMemberGrowth(): Promise<MemberGrowth[]> {
 }
 
 export async function fetchContentStats() {
+  await requireAdmin();
   const [totalPosts, totalTags, totalNewsletters] = await Promise.all([
     prisma.post.count(),
     prisma.tag.count(),
