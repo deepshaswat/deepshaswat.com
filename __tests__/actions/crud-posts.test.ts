@@ -34,6 +34,7 @@ vi.mock("@repo/db/client", () => ({
       findUnique: vi.fn(),
       findMany: vi.fn(),
       update: vi.fn(),
+      updateMany: vi.fn(),
       delete: vi.fn(),
       count: vi.fn(),
     },
@@ -64,6 +65,7 @@ import {
   createPost,
   updatePost,
   publishPost,
+  saveDraft,
 } from "@repo/actions/admin/crud-posts";
 
 const mockPrisma = prisma as unknown as {
@@ -72,6 +74,7 @@ const mockPrisma = prisma as unknown as {
     findUnique: ReturnType<typeof vi.fn>;
     findMany: ReturnType<typeof vi.fn>;
     update: ReturnType<typeof vi.fn>;
+    updateMany: ReturnType<typeof vi.fn>;
     delete: ReturnType<typeof vi.fn>;
     count: ReturnType<typeof vi.fn>;
   };
@@ -341,6 +344,24 @@ describe("Posts CRUD Actions", () => {
 
       expect(mockPrisma.tagOnPost.deleteMany).toHaveBeenCalled();
       expect(mockPrisma.tagOnPost.createMany).toHaveBeenCalled();
+    });
+  });
+
+  describe("saveDraft", () => {
+    it("writes only onto the draft version the editor knows", async () => {
+      const knownVersion = new Date("2026-12-31T10:00:00Z");
+      const draft = { postId: "p1", title: "T", content: "C", knownVersion };
+
+      mockPrisma.post.updateMany.mockResolvedValueOnce({ count: 1 });
+      expect((await saveDraft(draft)).savedAt).toBeInstanceOf(Date);
+      expect(mockPrisma.post.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: "p1", status: "DRAFT", updatedAt: knownVersion },
+        }),
+      );
+
+      mockPrisma.post.updateMany.mockResolvedValueOnce({ count: 0 });
+      expect((await saveDraft(draft)).savedAt).toBeNull();
     });
   });
 

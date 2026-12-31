@@ -43,6 +43,7 @@ import { NewsletterResendDialog } from "./newsletter-resend-dialog";
 import PublishDialog from "./publish-dialog-component";
 
 interface NavBarPostProps {
+  note?: string;
   isOpen: boolean;
   toggleSidebar: () => void;
 }
@@ -94,6 +95,7 @@ function renderSaveButtonContent(
 
 export function NavBarPost({
   isOpen,
+  note = "",
   toggleSidebar,
 }: NavBarPostProps): JSX.Element {
   const router = useRouter();
@@ -159,7 +161,14 @@ export function NavBarPost({
       } else {
         // The newsletter dialogs read the subject and link from here
         setPostData((prev) =>
-          prev ? { ...prev, title: post.title, postUrl: post.postUrl } : prev,
+          prev
+            ? {
+                ...prev,
+                title: post.title,
+                postUrl: post.postUrl,
+                updatedAt: result.post?.updatedAt ?? prev.updatedAt,
+              }
+            : prev,
         );
         setIsSavingSuccess(true);
         setTimeout(() => {
@@ -236,6 +245,9 @@ export function NavBarPost({
           <Label className="flex flex-row items-center text-sm font-light text-neutral-400 rounded-sm hover:bg-neutral-700 p-2">
             {postId ? "Drafts" : "New Post"}
           </Label>
+          <p className="text-sm text-neutral-400" role="status">
+            {note}
+          </p>
         </div>
 
         {/* Right-aligned section */}

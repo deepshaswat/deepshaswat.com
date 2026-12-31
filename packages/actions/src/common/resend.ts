@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { Resend } from "resend";
 import { EmailTemplate, NewsletterTemplate } from "./email-template";
 import { PostListType } from "./types";
+import { unsubscribeLink } from "./unsubscribe-link";
 import { createEmailSendRecord } from "../admin/email-events";
 import prisma from "@repo/db/client";
 
@@ -54,52 +55,6 @@ interface SendNewsletterProps {
   markdown: string;
 }
 
-export const sendNewsletter = async ({
-  post,
-  sendData,
-  markdown,
-}: SendNewsletterProps) => {
-  let sendDate;
-  if (sendData.status === "PUBLISHED") {
-    // Fix: 100*60 ms was only 6s; schedule 1 minute out so the "send now" case is valid.
-    sendDate = new Date(Date.now() + 60 * 1000).toISOString();
-  } else {
-    sendDate = new Date(sendData.publishDate).toISOString();
-  }
-
-  try {
-    const { data, error } = await resend.emails.send({
-      from: "Shaswat Deep <contact@mail.deepshaswat.com>",
-      to: "deepshaswat@gmail.com",
-      replyTo: "hi@deepshaswat.com",
-      subject: post.title,
-      react: NewsletterTemplate({ post, markdown }),
-      headers: {
-        "List-Unsubscribe": "<https://www.deepshaswat.com/unsubscribe>",
-      },
-      scheduledAt: sendDate,
-    });
-
-    if (error) {
-      console.log(error);
-      return {
-        error: "Something went wrong!",
-      };
-    }
-
-    return {
-      success: true,
-      data,
-    };
-  } catch (error) {
-    console.error("Error sending newsletter:", error);
-    return {
-      error: "Failed to send newsletter",
-    };
-  }
-};
-
-// TODO: Uncomment this when we have a proper audience list
 export const sendBroadcastNewsletter = async ({
   post,
   sendData,
@@ -230,12 +185,19 @@ export const sendNewsletterToIndividuals = async ({
   }
 
   const emailRegex = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
-  const validEmails = emails
+  const typed = emails
     .map((email) => email.trim())
     .filter((email) => emailRegex.test(email));
+  const left = await prisma.member.findMany({
+    where: { email: { in: typed }, unsubscribed: true },
+    select: { email: true },
+  });
+  const validEmails = typed.filter(
+    (email) => !left.some((member) => member.email === email),
+  );
 
   if (validEmails.length === 0) {
-    return { error: "No valid email addresses" };
+    return { error: "No valid address, or everybody on it has unsubscribed" };
   }
 
   if (validEmails.length > 100) {
@@ -248,13 +210,21 @@ export const sendNewsletterToIndividuals = async ({
     .update([post.id, markdown, ...validEmails].join("\n"))
     .digest("hex");
   const { error } = await resend.batch.send(
-    validEmails.map((email) => ({
-      from: "Shaswat Deep <contact@mail.deepshaswat.com>",
-      to: email,
-      replyTo: "hi@deepshaswat.com",
-      subject: post.title,
-      react: NewsletterTemplate({ post, markdown }),
-    })),
+    validEmails.map((email) => {
+      const unsubscribe = unsubscribeLink(email);
+      return {
+        from: "Shaswat Deep <contact@mail.deepshaswat.com>",
+        to: email,
+        replyTo: "hi@deepshaswat.com",
+        subject: post.title,
+        react: NewsletterTemplate({
+          post,
+          markdown,
+          unsubscribeUrl: unsubscribe.url,
+        }),
+        headers: unsubscribe.headers,
+      };
+    }),
     { idempotencyKey: `${key}-${new Date().toISOString().slice(0, 13)}` },
   );
   if (error) {

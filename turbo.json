@@ -14,7 +14,8 @@
         "GCP_PROJECT_ID",
         "GCP_LOCATION",
         "RESEND_WEBHOOK_SECRET",
-        "CRON_SECRET"
+        "CRON_SECRET",
+        "EMAIL_UNSUBSCRIBE_SECRET"
       ]
     },
     "lint": {},

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Loader2, Mail, CheckCircle2, XCircle } from "lucide-react";
 import { unsubscribeMember } from "@repo/actions";
 import {
@@ -17,17 +17,29 @@ import { Alert, AlertDescription, AlertTitle } from "../../ui/alert";
 
 export function NewsletterUnsubscribe() {
   const [email, setEmail] = useState("");
+  const [token, setToken] = useState("");
   const [status, setStatus] = useState<
     "idle" | "loading" | "success" | "error"
   >("idle");
   const [errorMessage, setErrorMessage] = useState("");
+
+  // A newsletter's link brings the address after the #. It is taken out of the
+  // address bar at once, before analytics looks at it.
+  useEffect(() => {
+    const link = new URLSearchParams(window.location.hash.slice(1));
+    const known = link.get("email");
+    if (!known) return;
+    setEmail(known);
+    setToken(link.get("token") ?? "");
+    window.history.replaceState(null, "", window.location.pathname);
+  }, []);
 
   const handleUnsubscribe = async (e: React.FormEvent) => {
     e.preventDefault();
     setStatus("loading");
 
     try {
-      await unsubscribeMember(email);
+      await unsubscribeMember(email, token);
       setStatus("success");
     } catch {
       // Next.js hides the server's own message, so say what to do instead

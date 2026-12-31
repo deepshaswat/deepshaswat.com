@@ -232,6 +232,29 @@ async function updatePost(data: PostType, postId: string) {
   }
 }
 
+// For autosave. It writes nothing when the post is no longer a draft or when a
+// newer version is stored, such as from another tab. It refreshes no page, or the
+// open editor would lose what is typed meanwhile.
+export async function saveDraft({
+  postId,
+  title,
+  content,
+  knownVersion,
+}: {
+  postId: string;
+  title: string;
+  content: string;
+  knownVersion: Date;
+}): Promise<{ savedAt: Date | null }> {
+  await requireAdmin();
+  const savedAt = new Date();
+  const { count } = await prisma.post.updateMany({
+    where: { id: postId, status: "DRAFT", updatedAt: knownVersion },
+    data: { title, content, updatedAt: savedAt },
+  });
+  return { savedAt: count === 1 ? savedAt : null };
+}
+
 async function publishPost(
   postId: string,
   publishDate: Date,

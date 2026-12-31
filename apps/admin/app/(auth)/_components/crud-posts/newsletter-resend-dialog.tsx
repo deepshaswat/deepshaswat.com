@@ -86,7 +86,7 @@ export function NewsletterResendDialog({
         toast.error(result.error);
       } else {
         toast.success(
-          `Sent to ${result.sent}${result.failed ? `, ${result.failed} not valid` : ""}`,
+          `Sent to ${result.sent}${result.failed ? `, ${result.failed} left out (not valid or unsubscribed)` : ""}`,
         );
       }
     } catch {

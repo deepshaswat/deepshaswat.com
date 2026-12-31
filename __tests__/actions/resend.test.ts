@@ -34,6 +34,16 @@ vi.mock("resend", () => ({
   })),
 }));
 
+const mockMembersLeft = vi.fn().mockResolvedValue([]);
+vi.mock("@repo/db/client", () => ({
+  default: {
+    member: {
+      count: vi.fn().mockResolvedValue(3),
+      findMany: (...args: unknown[]) => mockMembersLeft(...args),
+    },
+  },
+}));
+
 // Mock UI components
 vi.mock("@repo/ui", () => ({
   EmailTemplate: vi.fn(() => "<div>Email Template</div>"),
@@ -126,105 +136,6 @@ describe("Resend Email Actions", () => {
 
       const { sendEmail } = await import("@repo/actions/common/resend");
       const result = await sendEmail("Test", "test@example.com", "Message");
-
-      expect(result.error).toBe("Something went wrong!");
-    });
-  });
-
-  describe("sendNewsletter", () => {
-    it("should send newsletter to single recipient", async () => {
-      const post = createMockNewsletter({
-        title: "Test Newsletter",
-      });
-
-      const { sendNewsletter } = await import("@repo/actions/common/resend");
-
-      const result = await sendNewsletter({
-        post: {
-          id: post.id,
-          title: post.title,
-          postUrl: post.postUrl,
-          content: post.content,
-          featureImage: null,
-          publishDate: null,
-          excerpt: null,
-          featured: false,
-          status: "DRAFT",
-          tags: [],
-          author: { name: "Test Author" },
-        },
-        sendData: { status: "PUBLISHED" },
-        markdown: "# Newsletter Content",
-      });
-
-      expect(result.success).toBe(true);
-      expect(mockEmailsSend).toHaveBeenCalled();
-    });
-
-    it("should schedule newsletter for later", async () => {
-      const futureDate = new Date();
-      futureDate.setDate(futureDate.getDate() + 7);
-
-      const post = createMockNewsletter({ title: "Scheduled Newsletter" });
-
-      const { sendNewsletter } = await import("@repo/actions/common/resend");
-
-      const result = await sendNewsletter({
-        post: {
-          id: post.id,
-          title: post.title,
-          postUrl: post.postUrl,
-          content: post.content,
-          featureImage: null,
-          publishDate: null,
-          excerpt: null,
-          featured: false,
-          status: "SCHEDULED",
-          tags: [],
-          author: { name: "Test Author" },
-        },
-        sendData: {
-          status: "SCHEDULED",
-          publishDate: futureDate,
-        },
-        markdown: "# Scheduled Content",
-      });
-
-      expect(result.success).toBe(true);
-      expect(mockEmailsSend).toHaveBeenCalledWith(
-        expect.objectContaining({
-          scheduledAt: futureDate.toISOString(),
-        }),
-      );
-    });
-
-    it("should handle newsletter send errors", async () => {
-      mockEmailsSend.mockResolvedValue({
-        data: null,
-        error: { message: "Newsletter send failed" },
-      });
-
-      const post = createMockNewsletter();
-
-      const { sendNewsletter } = await import("@repo/actions/common/resend");
-
-      const result = await sendNewsletter({
-        post: {
-          id: post.id,
-          title: post.title,
-          postUrl: post.postUrl,
-          content: post.content,
-          featureImage: null,
-          publishDate: null,
-          excerpt: null,
-          featured: false,
-          status: "PUBLISHED",
-          tags: [],
-          author: { name: "Test Author" },
-        },
-        sendData: { status: "PUBLISHED" },
-        markdown: "# Content",
-      });
 
       expect(result.error).toBe("Something went wrong!");
     });
@@ -352,6 +263,23 @@ describe("Resend Email Actions", () => {
         "b@x.com",
       ]);
       expect(second[1]).toEqual(first[1]);
+      expect(first[0][0].headers["List-Unsubscribe"]).toContain("/unsubscribe");
+    });
+
+    it("leaves out people who unsubscribed", async () => {
+      mockBatchSend.mockResolvedValue({ data: { data: [] }, error: null });
+      mockMembersLeft.mockResolvedValueOnce([{ email: "gone@x.com" }]);
+      const { sendNewsletterToIndividuals } =
+        await import("@repo/actions/common/resend");
+
+      const result = await sendNewsletterToIndividuals({
+        post,
+        markdown: "Hi",
+        emails: ["gone@x.com", "a@x.com"],
+      });
+
+      expect(result).toMatchObject({ sent: 1, failed: 1 });
+      expect(mockBatchSend.mock.calls[0][0]).toHaveLength(1);
     });
 
     it("refuses more than 100 addresses", async () => {
