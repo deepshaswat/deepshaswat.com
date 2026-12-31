@@ -148,7 +148,8 @@ class CacheService {
             //   `GetCachedCount: Found valid cache for ${type}:`,
             //   data.value
             // );
-            resolve(data.value);
+            // An outdated page may have saved a count without a number
+            resolve(Number.isFinite(data.value) ? data.value : null);
           }
         };
 
