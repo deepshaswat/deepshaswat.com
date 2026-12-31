@@ -7,5 +7,5 @@ export {
 export { requireAdmin } from "./common/require-admin";
 export { processEmailEvent } from "./admin/email-events";
 export type { ResendWebhookEvent } from "./admin/email-events";
-export { removeSubscriber } from "./common/members";
+export { removeRecipient } from "./common/members";
 export { isValidUnsubscribeToken } from "./common/unsubscribe-link";

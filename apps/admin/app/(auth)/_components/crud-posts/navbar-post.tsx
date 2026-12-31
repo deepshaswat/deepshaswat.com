@@ -37,12 +37,13 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { NewsletterResendDialog } from "./newsletter-resend-dialog";
 import PublishDialog from "./publish-dialog-component";
 
 interface NavBarPostProps {
+  note?: string;
   isOpen: boolean;
   toggleSidebar: () => void;
 }
@@ -94,6 +95,7 @@ function renderSaveButtonContent(
 
 export function NavBarPost({
   isOpen,
+  note = "",
   toggleSidebar,
 }: NavBarPostProps): JSX.Element {
   const router = useRouter();
@@ -116,8 +118,6 @@ export function NavBarPost({
   const [isResendOpen, setIsResendOpen] = useState(false); // controls the resend-newsletter dialog
   const [isUnpublishing, setIsUnpublishing] = useState(false); // in-flight flag for unpublish
   const isDisabled = post.title === "" || post.postUrl === "";
-  const text = JSON.stringify([post.title, post.content]);
-  const saved = useRef({ id: postId, text });
 
   useEffect(() => {
     if (postFull) {
@@ -159,10 +159,16 @@ export function NavBarPost({
         setErrorDuplicateUrl(result.error ?? "Duplicate URL");
         return false;
       } else {
-        saved.current = { id: postId, text };
         // The newsletter dialogs read the subject and link from here
         setPostData((prev) =>
-          prev ? { ...prev, title: post.title, postUrl: post.postUrl } : prev,
+          prev
+            ? {
+                ...prev,
+                title: post.title,
+                postUrl: post.postUrl,
+                updatedAt: result.post?.updatedAt ?? prev.updatedAt,
+              }
+            : prev,
         );
         setIsSavingSuccess(true);
         setTimeout(() => {
@@ -188,29 +194,6 @@ export function NavBarPost({
     }
     return true;
   };
-
-  // Autosave, five seconds after the last key. For drafts only: in a published
-  // post half a sentence would go live.
-  const latest = useRef({ save: handleSave, text });
-  useEffect(() => {
-    latest.current = { save: handleSave, text };
-  });
-  const isDraft = postFull?.status === PostStatus.DRAFT;
-  useEffect(() => {
-    if (saved.current.id !== postId) {
-      saved.current = { id: postId, text };
-      return;
-    }
-    if (!postId || !isDraft || text === saved.current.text) return;
-    const timer = setTimeout(() => {
-      if (latest.current.text !== saved.current.text) {
-        void latest.current.save();
-      }
-    }, 5000);
-    return () => {
-      clearTimeout(timer);
-    };
-  }, [text, postId, isDraft]);
 
   const handlePublish = async (): Promise<void> => {
     if (isDisabled) return;
@@ -262,6 +245,9 @@ export function NavBarPost({
           <Label className="flex flex-row items-center text-sm font-light text-neutral-400 rounded-sm hover:bg-neutral-700 p-2">
             {postId ? "Drafts" : "New Post"}
           </Label>
+          <p className="text-sm text-neutral-400" role="status">
+            {note}
+          </p>
         </div>
 
         {/* Right-aligned section */}

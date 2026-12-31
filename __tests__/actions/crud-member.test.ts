@@ -20,7 +20,6 @@ vi.mock("@repo/db/client", () => ({
     member: {
       create: vi.fn(),
       findUnique: vi.fn(),
-      findFirst: vi.fn(),
       findMany: vi.fn(),
       update: vi.fn(),
       delete: vi.fn(),
@@ -36,6 +35,7 @@ vi.mock("../../packages/actions/src/common/resend", () => ({
   }),
   updateContactAudience: vi.fn().mockResolvedValue({ success: true }),
   deleteContactAudience: vi.fn().mockResolvedValue({ success: true }),
+  sendEmail: vi.fn().mockResolvedValue({ success: true }),
 }));
 
 import prisma from "@repo/db/client";
@@ -59,7 +59,6 @@ const mockPrisma = prisma as unknown as {
   member: {
     create: ReturnType<typeof vi.fn>;
     findUnique: ReturnType<typeof vi.fn>;
-    findFirst: ReturnType<typeof vi.fn>;
     findMany: ReturnType<typeof vi.fn>;
     update: ReturnType<typeof vi.fn>;
     delete: ReturnType<typeof vi.fn>;
@@ -337,7 +336,7 @@ describe("Member CRUD Actions", () => {
   describe("unsubscribeMember", () => {
     it("should unsubscribe an active member", async () => {
       const member = createMockMember({ unsubscribed: false });
-      mockPrisma.member.findFirst.mockResolvedValue(member);
+      mockPrisma.member.findMany.mockResolvedValue([member]);
       mockPrisma.member.update.mockResolvedValue({
         ...member,
         unsubscribed: true,
@@ -357,7 +356,7 @@ describe("Member CRUD Actions", () => {
 
     it("should return member if already unsubscribed", async () => {
       const member = createMockUnsubscribedMember();
-      mockPrisma.member.findFirst.mockResolvedValue(member);
+      mockPrisma.member.findMany.mockResolvedValue([member]);
 
       const result = await unsubscribeMember(member.email);
 

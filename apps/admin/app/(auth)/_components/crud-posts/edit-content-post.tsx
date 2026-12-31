@@ -20,6 +20,7 @@ import { toast } from "sonner";
 import { UploadComponent } from "@repo/ui";
 import { NavBarPost } from "./navbar-post";
 import { MetadataSidebar } from "./metadata-sidebar";
+import { useDraftAutosave } from "./use-draft-autosave";
 
 interface UploadResponse {
   uploadURL: string;
@@ -46,6 +47,8 @@ export function EditContentPost({
   const [, setPostId] = useRecoilState(postIdState);
   const [, setInputDate] = useRecoilState(selectDate);
   const [, setInputTimeIst] = useRecoilState(selectedTimeIst);
+
+  const autosaveNote = useDraftAutosave(initialPost);
 
   // Local States
   const [isOpen, setIsOpen] = useState(true);
@@ -223,7 +226,11 @@ export function EditContentPost({
   return (
     <div className="flex">
       <div className={`flex-1 ${isOpen ? " mr-[400px]" : ""}`}>
-        <NavBarPost isOpen={isOpen} toggleSidebar={toggleSidebar} />
+        <NavBarPost
+          isOpen={isOpen}
+          note={autosaveNote}
+          toggleSidebar={toggleSidebar}
+        />
         <div className="lg:mx-[180px]">
           <div className="ml-10 max-w-screen-md lg:max-w-screen-lg">
             <UploadComponent

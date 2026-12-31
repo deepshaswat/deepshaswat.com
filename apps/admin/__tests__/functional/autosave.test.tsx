@@ -1,74 +1,40 @@
-import { act, render } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-const { updatePost } = vi.hoisted(() => ({ updatePost: vi.fn() }));
+const { saveDraft } = vi.hoisted(() => ({ saveDraft: vi.fn() }));
+vi.mock("@repo/actions", () => ({ saveDraft, PostStatus: {} }));
 
-vi.mock("@repo/actions", () => ({
-  createAuthor: vi.fn().mockResolvedValue({ id: "author-1", name: "A" }),
-  createPost: vi.fn(),
-  unpublishPost: vi.fn(),
-  updatePost,
-  PostStatus: { DRAFT: "DRAFT", PUBLISHED: "PUBLISHED" },
-}));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
-vi.mock("next/link", () => ({ default: () => null }));
-vi.mock("@repo/ui", () => {
-  const Plain = ({ children }: { children?: React.ReactNode }) => (
-    <>{children}</>
-  );
-  return {
-    Button: Plain,
-    Label: Plain,
-    Tooltip: Plain,
-    TooltipContent: Plain,
-    TooltipProvider: Plain,
-    TooltipTrigger: Plain,
-  };
-});
-vi.mock(
-  "../../app/(auth)/_components/crud-posts/publish-dialog-component",
-  () => ({
-    default: () => null,
-  }),
-);
-vi.mock(
-  "../../app/(auth)/_components/crud-posts/newsletter-resend-dialog",
-  () => ({
-    NewsletterResendDialog: () => null,
-  }),
-);
+import { postDataState, postState, useRecoilState } from "@repo/store";
+import { useDraftAutosave } from "../../app/(auth)/_components/crud-posts/use-draft-autosave";
 
-import {
-  postDataState,
-  postIdState,
-  postState,
-  useRecoilState,
-} from "@repo/store";
-import { NavBarPost } from "../../app/(auth)/_components/crud-posts/navbar-post";
+const loadedAt = new Date("2026-12-31T10:00:00Z");
+const savedAt = new Date("2026-12-31T10:05:00Z");
+const stored = (status: string) =>
+  ({
+    id: `post-${status}`,
+    title: "Title",
+    content: "as stored",
+    status,
+    updatedAt: loadedAt,
+  }) as never;
 
-let type: (content: string) => void;
-let open: (id: string, status: string) => void;
-
-function Editor(): JSX.Element {
-  const [, setId] = useRecoilState(postIdState);
-  const [, setPost] = useRecoilState(postState);
-  const [, setData] = useRecoilState(postDataState);
-  type = (content) => {
-    setPost((previous) => ({ ...previous, content }));
-  };
-  open = (id, status) => {
-    setId(id);
-    setData({ id, status } as never);
-    setPost((previous) => ({
-      ...previous,
-      title: "Title",
-      postUrl: "url",
-      content: "as stored",
-    }));
-  };
-  return <NavBarPost isOpen toggleSidebar={() => undefined} />;
+function openEditor(status: string) {
+  return renderHook(() => {
+    const [, setPost] = useRecoilState(postState);
+    const [, setData] = useRecoilState(postDataState);
+    const note = useDraftAutosave(stored(status));
+    return {
+      note,
+      load: () => {
+        setData(stored(status));
+        setPost((old) => ({ ...old, title: "Title", content: "as stored" }));
+      },
+      type: (content: string) => {
+        setPost((old) => ({ ...old, content }));
+      },
+    };
+  });
 }
-
 const wait = (ms: number): Promise<void> =>
   act(async () => {
     await vi.advanceTimersByTimeAsync(ms);
@@ -76,42 +42,87 @@ const wait = (ms: number): Promise<void> =>
 
 beforeEach(() => {
   vi.useFakeTimers();
-  updatePost.mockReset().mockResolvedValue({ success: true });
-  render(<Editor />);
+  saveDraft.mockReset().mockResolvedValue({ savedAt });
 });
 afterEach(() => {
   vi.useRealTimers();
 });
 
-it("saves a changed draft once, five seconds after the last key", async () => {
+it("saves once, five seconds after the last key, with the version it knows", async () => {
+  const { result, unmount } = openEditor("DRAFT");
   act(() => {
-    open("draft-1", "DRAFT");
+    result.current.load();
   });
   await wait(20000);
-  expect(updatePost).not.toHaveBeenCalled();
+  expect(saveDraft).not.toHaveBeenCalled();
 
   act(() => {
-    type("one");
+    result.current.type("one");
   });
   await wait(4000);
   act(() => {
-    type("one two");
+    result.current.type("one two");
   });
   await wait(4000);
-  expect(updatePost).not.toHaveBeenCalled();
-
+  expect(saveDraft).not.toHaveBeenCalled();
   await wait(20000);
-  expect(updatePost).toHaveBeenCalledOnce();
-  expect(updatePost.mock.calls[0][0]).toMatchObject({ content: "one two" });
+  expect(saveDraft).toHaveBeenCalledOnce();
+  expect(saveDraft).toHaveBeenCalledWith(
+    expect.objectContaining({ content: "one two", knownVersion: loadedAt }),
+  );
+  expect(result.current.note).toBe("Draft saved");
+
+  act(() => {
+    result.current.type("one two three");
+  });
+  unmount();
+  expect(saveDraft).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      content: "one two three",
+      knownVersion: savedAt,
+    }),
+  );
 });
 
 it("leaves a published post alone", async () => {
+  const { result } = openEditor("PUBLISHED");
   act(() => {
-    open("live-1", "PUBLISHED");
+    result.current.load();
   });
   act(() => {
-    type("half a sentence");
+    result.current.type("half a sentence");
   });
   await wait(20000);
-  expect(updatePost).not.toHaveBeenCalled();
+  expect(saveDraft).not.toHaveBeenCalled();
+});
+
+it("stops and says so when a newer version is stored", async () => {
+  saveDraft.mockResolvedValue({ savedAt: null });
+  const { result, unmount } = openEditor("DRAFT");
+  act(() => {
+    result.current.load();
+  });
+  act(() => {
+    result.current.type("old text and a word");
+  });
+  await wait(30000);
+  unmount();
+  expect(saveDraft).toHaveBeenCalledOnce();
+  expect(result.current.note).toContain("newer version");
+});
+
+it("tries again after a failure", async () => {
+  saveDraft.mockRejectedValueOnce(new Error("offline"));
+  const { result } = openEditor("DRAFT");
+  act(() => {
+    result.current.load();
+  });
+  act(() => {
+    result.current.type("typed offline");
+  });
+  await wait(5000);
+  expect(result.current.note).toContain("trying again");
+  await wait(5000);
+  expect(saveDraft).toHaveBeenCalledTimes(2);
+  expect(result.current.note).toBe("Draft saved");
 });

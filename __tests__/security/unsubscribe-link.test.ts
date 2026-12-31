@@ -29,7 +29,7 @@ it("without a secret nothing is valid and the mail still has a link", () => {
   vi.stubEnv("EMAIL_UNSUBSCRIBE_SECRET", "");
   const { url, headers } = unsubscribeLink("jane+news@example.com");
   expect(url).toBe(
-    "https://www.deepshaswat.com/unsubscribe?email=jane%2Bnews%40example.com",
+    "https://www.deepshaswat.com/unsubscribe#email=jane%2Bnews%40example.com",
   );
   expect(headers).not.toHaveProperty("List-Unsubscribe-Post");
   expect(isValidUnsubscribeToken("jane+news@example.com", "")).toBe(false);

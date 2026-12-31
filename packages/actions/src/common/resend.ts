@@ -185,12 +185,19 @@ export const sendNewsletterToIndividuals = async ({
   }
 
   const emailRegex = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
-  const validEmails = emails
+  const typed = emails
     .map((email) => email.trim())
     .filter((email) => emailRegex.test(email));
+  const left = await prisma.member.findMany({
+    where: { email: { in: typed }, unsubscribed: true },
+    select: { email: true },
+  });
+  const validEmails = typed.filter(
+    (email) => !left.some((member) => member.email === email),
+  );
 
   if (validEmails.length === 0) {
-    return { error: "No valid email addresses" };
+    return { error: "No valid address, or everybody on it has unsubscribed" };
   }
 
   if (validEmails.length > 100) {

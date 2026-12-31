@@ -3,7 +3,12 @@
 // Public: the newsletter forms call these without a sign-in. They return no
 // member data, so nobody can look up who is on the list.
 import * as z from "zod";
-import { removeSubscriber, saveMember } from "../common/members";
+import {
+  removeRecipient,
+  removeSubscriber,
+  saveMember,
+} from "../common/members";
+import { isValidUnsubscribeToken } from "../common/unsubscribe-link";
 import { checkRateLimit, getClientIp } from "../common/rate-limit";
 
 const Email = z.string().trim().email().max(254);
@@ -33,9 +38,14 @@ export async function subscribeToNewsletter(
 
 export async function unsubscribeMember(
   email: string,
+  token = "",
 ): Promise<{ success: true }> {
   const address = Email.parse(email);
   await limitPerIp("unsubscribe");
-  await removeSubscriber(address);
+  if (isValidUnsubscribeToken(address, token)) {
+    await removeRecipient(address);
+  } else {
+    await removeSubscriber(address);
+  }
   return { success: true };
 }

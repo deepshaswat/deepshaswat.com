@@ -15,19 +15,21 @@ export function isValidUnsubscribeToken(email: string, token: string): boolean {
   return given.length === expected.length && timingSafeEqual(given, expected);
 }
 
-// The link in the text opens the page with the address filled in. The headers
-// give mail apps their own unsubscribe button, which calls api/unsubscribe. It
-// needs a signature, so without the secret there is only the link.
+// The link in the text opens the page with the address filled in. It stands after
+// the #, which a browser keeps to itself, so no log or analytics gets it.
+// The headers give mail apps their own unsubscribe button. That one needs a
+// signature, so without the secret there is only the link.
 export function unsubscribeLink(email: string): {
   url: string;
   headers: Record<string, string>;
 } {
   const query = new URLSearchParams({ email });
-  const url = `${SITE}/unsubscribe?${query.toString()}`;
   const secret = process.env.EMAIL_UNSUBSCRIBE_SECRET;
-  if (!secret) return { url, headers: { "List-Unsubscribe": `<${url}>` } };
-
-  query.set("token", sign(email, secret).toString("hex"));
+  if (secret) query.set("token", sign(email, secret).toString("hex"));
+  const url = `${SITE}/unsubscribe#${query.toString()}`;
+  if (!secret) {
+    return { url, headers: { "List-Unsubscribe": `<${SITE}/unsubscribe>` } };
+  }
   return {
     url,
     headers: {

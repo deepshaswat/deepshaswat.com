@@ -34,6 +34,16 @@ vi.mock("resend", () => ({
   })),
 }));
 
+const mockMembersLeft = vi.fn().mockResolvedValue([]);
+vi.mock("@repo/db/client", () => ({
+  default: {
+    member: {
+      count: vi.fn().mockResolvedValue(3),
+      findMany: (...args: unknown[]) => mockMembersLeft(...args),
+    },
+  },
+}));
+
 // Mock UI components
 vi.mock("@repo/ui", () => ({
   EmailTemplate: vi.fn(() => "<div>Email Template</div>"),
@@ -253,9 +263,23 @@ describe("Resend Email Actions", () => {
         "b@x.com",
       ]);
       expect(second[1]).toEqual(first[1]);
-      expect(first[0][0].headers["List-Unsubscribe"]).toContain(
-        "email=a%40x.com",
-      );
+      expect(first[0][0].headers["List-Unsubscribe"]).toContain("/unsubscribe");
+    });
+
+    it("leaves out people who unsubscribed", async () => {
+      mockBatchSend.mockResolvedValue({ data: { data: [] }, error: null });
+      mockMembersLeft.mockResolvedValueOnce([{ email: "gone@x.com" }]);
+      const { sendNewsletterToIndividuals } =
+        await import("@repo/actions/common/resend");
+
+      const result = await sendNewsletterToIndividuals({
+        post,
+        markdown: "Hi",
+        emails: ["gone@x.com", "a@x.com"],
+      });
+
+      expect(result).toMatchObject({ sent: 1, failed: 1 });
+      expect(mockBatchSend.mock.calls[0][0]).toHaveLength(1);
     });
 
     it("refuses more than 100 addresses", async () => {
