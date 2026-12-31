@@ -9,9 +9,12 @@ import {
 import { Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useState, useEffect, useCallback } from "react";
-import { useRecoilState, useResetRecoilState } from "recoil";
 import { Button, Separator, PaginationBar } from "@repo/ui";
-import { pageNumberState } from "@repo/store";
+import {
+  pageNumberState,
+  useRecoilState,
+  useResetRecoilState,
+} from "@repo/store";
 import PostFilterNavbar from "./post-filter-navbar";
 import PostsTableRender from "./posts-table-render";
 

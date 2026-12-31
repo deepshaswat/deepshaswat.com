@@ -1,7 +1,7 @@
 "use client";
 
 import { deleteMember, fetchMemberDetails, updateMember } from "@repo/actions";
-import { memberState } from "@repo/store";
+import { memberState, useRecoilState } from "@repo/store";
 import {
   Button,
   Breadcrumb,
@@ -12,18 +12,13 @@ import {
   BreadcrumbSeparator,
 } from "@repo/ui";
 import { Loader2 } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { useRecoilState } from "recoil";
 import EditMemberComponent from "../../_components/members/edit-member-component";
 
-export default function MemberEditPage({
-  params,
-}: {
-  params: { id: string };
-}): JSX.Element {
+export default function MemberEditPage(): JSX.Element {
   const router = useRouter();
-  const { id } = params;
+  const { id } = useParams<{ id: string }>();
   const [member, setMember] = useRecoilState(memberState);
   const [isLoading, setIsLoading] = useState(false);
   const [isLoadingDelete, setIsLoadingDelete] = useState(false);

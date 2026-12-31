@@ -74,7 +74,7 @@ apps/admin/
 │   ├── editor/                 # Editor components
 │   ├── posts/                  # Post management UI
 │   └── tags/                   # Tag management UI
-└── middleware.ts               # Auth middleware
+└── proxy.ts                    # Sign-in check for every request
 ```
 
 ## Restrictions
@@ -114,7 +114,7 @@ CRON_SECRET=
 
 - `@repo/ui` - Shared components
 - `@repo/actions` - Server actions
-- `@repo/store` - Recoil state
+- `@repo/store` - Shared client state
 - `@repo/db` - Database client
 - `@blocknote/react` - Rich text editor
 - `@clerk/nextjs` - Authentication

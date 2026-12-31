@@ -2,8 +2,7 @@
 
 import { Label, Switch, Textarea } from "@repo/ui";
 import React from "react";
-import { memberState } from "@repo/store";
-import { useRecoilState } from "recoil";
+import { memberState, useRecoilState } from "@repo/store";
 
 function capitalizeWords(input: string): string {
   return input

@@ -7,7 +7,7 @@ import { getRedisClient } from "@repo/db/redis";
  */
 export async function getClientIp(): Promise<string> {
   try {
-    const headerList = headers();
+    const headerList = await headers();
     const forwarded = headerList.get("x-forwarded-for");
     if (forwarded) {
       return forwarded.split(",")[0]?.trim() || "unknown";

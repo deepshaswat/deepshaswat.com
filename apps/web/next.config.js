@@ -1,13 +1,5 @@
 /** @type {import('next').NextConfig} */
 require("dotenv").config({ path: "../../.env" });
-const withMDX = require("@next/mdx")({
-  extension: /\.mdx?$/,
-  options: {
-    remarkPlugins: [],
-    rehypePlugins: [],
-  },
-});
-
 const nextConfig = {
   reactStrictMode: true,
   transpilePackages: [
@@ -37,7 +29,6 @@ const nextConfig = {
       },
     ],
   },
-  pageExtensions: ["ts", "tsx", "js", "jsx", "md", "mdx"],
   async headers() {
     // Don't cache in development
     if (process.env.NODE_ENV === "development") {
@@ -80,4 +71,4 @@ const nextConfig = {
   },
 };
 
-module.exports = withMDX(nextConfig);
+module.exports = nextConfig;

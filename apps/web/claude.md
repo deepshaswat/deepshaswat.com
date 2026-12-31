@@ -2,7 +2,7 @@
 
 ## What This App Is
 
-The **Web App** is the public-facing website for deepshaswat.com. It serves the blog, newsletter subscription, and static pages to visitors. Built with Next.js 14 App Router, it provides a fast, SEO-optimized reading experience.
+The **Web App** is the public-facing website for deepshaswat.com. It serves the blog, newsletter subscription, and static pages to visitors. Built with Next.js 16 App Router, it provides a fast, SEO-optimized reading experience.
 
 **Production URL:** https://deepshaswat.com
 **Development Port:** 3000
@@ -104,7 +104,7 @@ NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=
 
 - `@repo/ui` - Shared components
 - `@repo/actions` - Server actions
-- `@repo/store` - Recoil state
+- `@repo/store` - Shared client state
 - `@blocknote/react` - Blog content rendering
 - `kbar` - Command palette
 - `next-themes` - Theme support

@@ -10,7 +10,7 @@
 | ---------------- | ------------------------------------- |
 | **Yarn**         | Package manager (DO NOT use npm/pnpm) |
 | **Turborepo**    | Monorepo build system                 |
-| **Next.js 14**   | Frontend framework (App Router)       |
+| **Next.js 16**   | Frontend framework (App Router)       |
 | **Prisma 5.13**  | ORM for MongoDB                       |
 | **MongoDB**      | Database                              |
 | **Clerk**        | Authentication                        |
@@ -34,7 +34,7 @@ deepshaswat.com/
 │   ├── actions/      # Server actions & business logic
 │   ├── ui/           # Shared React components
 │   ├── schema/       # Zod validation schemas
-│   ├── store/        # Recoil state atoms
+│   ├── store/        # Shared client state
 │   ├── config-tailwind/    # Shared Tailwind config
 │   ├── config-typescript/  # Shared TypeScript config
 │   └── config-eslint/      # Shared ESLint config
@@ -150,7 +150,7 @@ Anyone can call any function exported from a `"use server"` file over HTTP, on t
 
 - Server actions in `packages/actions` for all data mutations
 - Shared components in `packages/ui`
-- State management via Recoil atoms in `packages/store`
+- Shared client state via the atoms in `packages/store` (`src/atom.ts`)
 - Zod schemas for validation in `packages/schema`
 - All database access through Prisma client in `packages/db`
 

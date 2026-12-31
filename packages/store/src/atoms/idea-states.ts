@@ -1,4 +1,4 @@
-import { atom } from "recoil";
+import { atom } from "../atom";
 import type { IdeaType, IdeaStatus } from "@repo/actions";
 
 export const ideasState = atom<IdeaType[]>({

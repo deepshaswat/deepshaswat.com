@@ -2,7 +2,12 @@
 
 import type { Member, MemberFilters } from "@repo/actions";
 import { fetchMembers, countFilteredMembers } from "@repo/actions";
-import { pageNumberState, totalMembersState } from "@repo/store";
+import {
+  pageNumberState,
+  totalMembersState,
+  useRecoilState,
+  useResetRecoilState,
+} from "@repo/store";
 import {
   Button,
   Label,
@@ -37,7 +42,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useCallback } from "react";
-import { useRecoilState, useResetRecoilState } from "recoil";
 import FilterListComponent, {
   type Filter,
   convertFiltersToQuery,

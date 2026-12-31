@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useEffect } from "react";
-import { RecoilRoot } from "recoil";
 import { ThemeProvider } from "next-themes";
 import posthogJs from "posthog-js";
 import { PostHogProvider } from "posthog-js/react";
@@ -33,7 +32,7 @@ export function Providers({
   }, []);
 
   return (
-    <RecoilRoot>
+    <>
       <ThemeProvider
         attribute="class"
         defaultTheme="dark"
@@ -43,6 +42,6 @@ export function Providers({
           <CommandBar>{children}</CommandBar>
         </PostHogProvider>
       </ThemeProvider>
-    </RecoilRoot>
+    </>
   );
 }

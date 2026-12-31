@@ -10,12 +10,12 @@ import {
   postState,
   selectedTimeIst,
   selectedTagsState,
+  useRecoilState,
 } from "@repo/store";
 import axios from "axios";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import React, { useEffect, useState } from "react";
-import { useRecoilState } from "recoil";
 import { toast } from "sonner";
 import { UploadComponent } from "@repo/ui";
 import { NavBarPost } from "./navbar-post";

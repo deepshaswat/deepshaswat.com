@@ -1,7 +1,7 @@
 import "@repo/ui/styles.css";
 import "./globals.css";
 import { ClerkProvider } from "@clerk/nextjs";
-import { dark } from "@clerk/themes";
+import { dark } from "@clerk/ui/themes";
 import type { Metadata } from "next";
 import { Nunito, JetBrains_Mono as JetBrainsMono } from "next/font/google";
 import { Toaster } from "@repo/ui";
@@ -30,21 +30,17 @@ export default function RootLayout({
   children: React.ReactNode;
 }): JSX.Element {
   return (
-    <ClerkProvider
-      appearance={{
-        baseTheme: dark,
-      }}
+    <html
+      lang="en"
+      className={`${fontSans.variable} ${fontMono.variable}`}
+      suppressHydrationWarning
     >
-      <html
-        lang="en"
-        className={`${fontSans.variable} ${fontMono.variable}`}
-        suppressHydrationWarning
-      >
-        <body className="font-sans bg-background text-foreground antialiased">
+      <body className="font-sans bg-background text-foreground antialiased">
+        <ClerkProvider appearance={{ theme: dark }}>
           <Providers>{children}</Providers>
           <Toaster position="bottom-right" richColors />
-        </body>
-      </html>
-    </ClerkProvider>
+        </ClerkProvider>
+      </body>
+    </html>
   );
 }

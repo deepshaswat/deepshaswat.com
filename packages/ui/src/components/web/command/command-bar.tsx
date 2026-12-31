@@ -27,8 +27,7 @@ import {
   useMatches,
 } from "kbar";
 import { useRouter } from "next/navigation";
-import { useRecoilState } from "recoil";
-import { showToastState } from "@repo/store";
+import { showToastState, useRecoilState } from "@repo/store";
 import { toast } from "sonner";
 import { useEffect } from "react";
 

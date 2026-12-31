@@ -1,14 +1,6 @@
 import type { Metadata } from "next";
-import dynamic from "next/dynamic";
 import prisma from "@repo/db/client";
-
-const BlogContent = dynamic(
-  () => import("@repo/ui/web").then((m) => m.BlogContent),
-  {
-    ssr: false,
-    loading: () => null,
-  },
-);
+import { Article } from "./article";
 
 // A minute, not a year: the admin is another app and can't clear this cache, so
 // a title asked for before the post is out must not stay.
@@ -17,11 +9,12 @@ export const revalidate = 60;
 export async function generateMetadata({
   params,
 }: {
-  params: { postUrl: string };
+  params: Promise<{ postUrl: string }>;
 }): Promise<Metadata> {
+  const { postUrl } = await params;
   // Fetch post data server-side
   const post = await prisma.post.findFirst({
-    where: { postUrl: params.postUrl, status: "PUBLISHED" },
+    where: { postUrl, status: "PUBLISHED" },
     include: {
       tags: true,
       author: true,
@@ -46,13 +39,13 @@ export async function generateMetadata({
 
     metadataBase: new URL("https://www.deepshaswat.com"),
     alternates: {
-      canonical: post?.metadataCanonicalUrl ?? `/${params.postUrl}`,
+      canonical: post?.metadataCanonicalUrl ?? `/${postUrl}`,
     },
     openGraph: {
       title: post?.metadataOgTitle || title,
       description: post?.metadataOgDescription || description,
       siteName: "Shaswat Deep",
-      url: `https://www.deepshaswat.com/${params.postUrl}`,
+      url: `https://www.deepshaswat.com/${postUrl}`,
       locale: "en_US",
       type: "website",
       images: [
@@ -82,10 +75,10 @@ export async function generateMetadata({
   };
 }
 
-export default function EditorPage({
+export default async function ArticlePage({
   params,
 }: {
-  params: { postUrl: string };
-}): JSX.Element {
-  return <BlogContent params={{ postUrl: params.postUrl }} />;
+  params: Promise<{ postUrl: string }>;
+}): Promise<JSX.Element> {
+  return <Article params={await params} />;
 }

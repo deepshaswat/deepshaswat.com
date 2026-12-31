@@ -106,7 +106,7 @@ packages/ui/
 
 - Components must be client-side compatible (`"use client"`)
 - No direct database or API calls in components
-- Use Recoil for state management
+- Use the atoms of `@repo/store` for shared state
 - Follow Tailwind CSS conventions
 - Maintain dark mode support in all components
 - No hardcoded colors - use CSS variables

@@ -1,7 +1,6 @@
 "use client";
 
 import React from "react";
-import { RecoilRoot } from "recoil";
 import { ThemeProvider } from "next-themes";
 import { TooltipProvider } from "@radix-ui/react-tooltip";
 
@@ -16,9 +15,9 @@ export function Providers({
       defaultTheme="dark"
       disableTransitionOnChange
     >
-      <RecoilRoot>
+      <>
         <TooltipProvider>{children}</TooltipProvider>
-      </RecoilRoot>
+      </>
     </ThemeProvider>
   );
 }
