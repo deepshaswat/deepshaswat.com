@@ -114,7 +114,7 @@ CRON_SECRET=
 
 - `@repo/ui` - Shared components
 - `@repo/actions` - Server actions
-- `@repo/store` - Recoil state
+- `@repo/store` - Shared client state
 - `@repo/db` - Database client
 - `@blocknote/react` - Rich text editor
 - `@clerk/nextjs` - Authentication

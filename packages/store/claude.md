@@ -2,7 +2,7 @@
 
 ## What This Package Is
 
-The **store package** manages shared state using Recoil atoms. It provides centralized state for posts, metadata, pagination, and UI state across the admin and web apps. Also exports static data for content pages.
+The **store package** manages shared client state with small atoms (`src/atom.ts`, the hooks keep Recoil's names). It provides centralized state for posts, metadata, pagination, and UI state across the admin and web apps. Also exports static data for content pages.
 
 ## What Has Been Done
 
@@ -94,7 +94,7 @@ import { projectsData } from "@repo/store/data/projects";
 
 ## Restrictions
 
-- Recoil atoms must be used within RecoilRoot provider
+- Atoms work in client components only and need no provider
 - Atoms should have sensible defaults
 - No async selectors - use server actions instead
 - State should be serializable (no functions)
@@ -112,7 +112,7 @@ import { projectsData } from "@repo/store/data/projects";
 ## Usage Examples
 
 ```typescript
-import { useRecoilState, useRecoilValue } from "recoil";
+import { useRecoilState, useRecoilValue } from "@repo/store";
 import { postState, postMetadataState } from "@repo/store/atoms/post";
 
 // In a component
