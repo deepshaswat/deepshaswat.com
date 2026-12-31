@@ -43,7 +43,7 @@ const featuredProjects: FeaturedProject[] = [
 
 const allProjects: ProjectsByYear[] = [
   {
-    year: "2026",
+    year: "2027",
     projects: [
       {
         name: "OpenRedo",
@@ -51,6 +51,11 @@ const allProjects: ProjectsByYear[] = [
           "The open-source video editor. Record, edit, and redo only what changed.",
         url: "https://openredo.com",
       },
+    ],
+  },
+  {
+    year: "2026",
+    projects: [
       {
         name: "UseMoney AI",
         description:
