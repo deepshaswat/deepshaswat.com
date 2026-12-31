@@ -22,12 +22,12 @@ import {
   DialogHeader,
   DialogTitle,
   Button,
-  Textarea,
   useNewsletterMarkdown,
 } from "@repo/ui";
 import { Loader2, Mail, Send, Users } from "lucide-react";
 import React, { useState } from "react";
 import { toast } from "sonner";
+import { RecipientPicker } from "./recipient-picker";
 
 interface NewsletterResendDialogProps {
   open: boolean;
@@ -49,8 +49,7 @@ export function NewsletterResendDialog({
   const [isConfirmingAll, setIsConfirmingAll] = useState(false);
   const [isSendingToIndividuals, setIsSendingToIndividuals] = useState(false);
 
-  // Raw textarea value for the "specific people" section.
-  const [emailsInput, setEmailsInput] = useState("");
+  const [emails, setEmails] = useState<string[]>([]);
 
   // Section 1 — resend the newsletter to the entire subscriber list.
   const handleResendToAll = async (): Promise<void> => {
@@ -74,23 +73,8 @@ export function NewsletterResendDialog({
     }
   };
 
-  // Section 2 — parse the textarea into a clean, de-duplicated list and send.
+  // Section 2 — send to the chosen people.
   const handleSendToIndividuals = async (): Promise<void> => {
-    // Split on any whitespace/comma, trim, drop empties, and dedupe.
-    const emails = Array.from(
-      new Set(
-        emailsInput
-          .split(/[\s,]+/)
-          .map((email) => email.trim())
-          .filter(Boolean),
-      ),
-    );
-
-    if (emails.length === 0) {
-      toast.error("Enter at least one email address");
-      return;
-    }
-
     setIsSendingToIndividuals(true);
     try {
       const result = await sendNewsletterToIndividuals({
@@ -171,21 +155,10 @@ export function NewsletterResendDialog({
                   Send to specific people
                 </h3>
               </div>
-              <p className="text-sm text-neutral-400">
-                Paste up to 100 email addresses, separated by commas or new
-                lines.
-              </p>
-              <Textarea
-                className="min-h-[100px] bg-neutral-800 border-neutral-700 text-neutral-200 placeholder:text-neutral-500"
-                onChange={(e) => {
-                  setEmailsInput(e.target.value);
-                }}
-                placeholder="jane@example.com, john@example.com"
-                value={emailsInput}
-              />
+              <RecipientPicker emails={emails} onChange={setEmails} />
               <Button
                 className="bg-green-600 hover:bg-green-700 text-white"
-                disabled={isSendingToIndividuals}
+                disabled={isSendingToIndividuals || emails.length === 0}
                 onClick={() => {
                   void handleSendToIndividuals();
                 }}

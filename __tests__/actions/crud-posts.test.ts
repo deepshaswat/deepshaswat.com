@@ -47,7 +47,7 @@ vi.mock("@repo/db/client", () => ({
 
 vi.mock("../../packages/actions/src/common/resend", () => ({
   sendBroadcastNewsletter: vi.fn().mockResolvedValue({ success: true }),
-  sendNewsletter: vi.fn().mockResolvedValue({ success: true }),
+  sendNewsletterToIndividuals: vi.fn().mockResolvedValue({ success: true }),
 }));
 
 vi.mock("../../packages/actions/src/common/post-cache", () => ({
@@ -56,6 +56,10 @@ vi.mock("../../packages/actions/src/common/post-cache", () => ({
 }));
 
 import prisma from "@repo/db/client";
+import {
+  sendBroadcastNewsletter,
+  sendNewsletterToIndividuals,
+} from "../../packages/actions/src/common/resend";
 import {
   createPost,
   updatePost,
@@ -341,6 +345,59 @@ describe("Posts CRUD Actions", () => {
   });
 
   describe("publishPost", () => {
+    describe("who gets the newsletter", () => {
+      const publish = (when: string, recipients?: string[]) =>
+        publishPost(
+          "post-1",
+          new Date(),
+          when,
+          "newsletter",
+          { id: "post-1", title: "Test", status: "DRAFT" } as never,
+          "Hi",
+          recipients,
+        );
+
+      beforeEach(() => {
+        mockPrisma.post.update.mockResolvedValue(createMockPublishedPost());
+      });
+
+      it("mails only the chosen people", async () => {
+        const result = await publish("now", ["a@x.com"]);
+
+        expect(result.success).toBe(true);
+        expect(sendNewsletterToIndividuals).toHaveBeenCalledWith(
+          expect.objectContaining({ emails: ["a@x.com"] }),
+        );
+        expect(sendBroadcastNewsletter).not.toHaveBeenCalled();
+      });
+
+      it("mails everybody when nobody is chosen by name", async () => {
+        await publish("now");
+
+        expect(sendBroadcastNewsletter).toHaveBeenCalledOnce();
+        expect(sendNewsletterToIndividuals).not.toHaveBeenCalled();
+      });
+
+      it.each([
+        ["an empty choice", "now", []],
+        ["a scheduled mail to single people", "later", ["a@x.com"]],
+      ])("refuses %s before anything is published", async (_, when, to) => {
+        const result = await publish(when, to);
+
+        expect(result.error).toBeTruthy();
+        expect(mockPrisma.post.update).not.toHaveBeenCalled();
+        expect(sendBroadcastNewsletter).not.toHaveBeenCalled();
+      });
+
+      it("says so when the mail failed", async () => {
+        vi.mocked(sendBroadcastNewsletter).mockResolvedValueOnce({
+          error: "Failed to send broadcast",
+        });
+
+        expect((await publish("now")).error).toContain("no email went out");
+      });
+    });
+
     it("should publish a blog post immediately", async () => {
       const mockPost = createMockPublishedPost();
       mockPrisma.post.update.mockResolvedValue(mockPost);
