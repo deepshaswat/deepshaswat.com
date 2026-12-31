@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import { NewsletterUnsubscribe } from "@repo/ui/web";
 
-export const revalidate = 31536000;
-
 const title = "Unsubscribe from Newsletter // Shaswat Deep";
 const description =
   "We're sorry to see you go. Please enter your email to unsubscribe from our newsletter.";
@@ -43,6 +41,14 @@ export const metadata: Metadata = {
   },
 };
 
-export default function NewsletterUnsubscribePage(): JSX.Element {
-  return <NewsletterUnsubscribe />;
+// The link in a newsletter carries the address, so nobody has to type it.
+export default async function NewsletterUnsubscribePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ email?: string | string[] }>;
+}): Promise<JSX.Element> {
+  const { email } = await searchParams;
+  return (
+    <NewsletterUnsubscribe email={typeof email === "string" ? email : ""} />
+  );
 }

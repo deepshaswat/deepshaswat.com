@@ -41,10 +41,15 @@ export function EmailTemplate(props: EmailTemplateProps) {
 interface NewsletterTemplateProps {
   post: PostListType;
   markdown?: string;
+  unsubscribeUrl?: string;
 }
 
 export function NewsletterTemplate(props: NewsletterTemplateProps) {
-  const { post, markdown = "" } = props;
+  const {
+    post,
+    markdown = "",
+    unsubscribeUrl = "https://www.deepshaswat.com/unsubscribe",
+  } = props;
 
   return (
     <Html>
@@ -284,10 +289,7 @@ export function NewsletterTemplate(props: NewsletterTemplateProps) {
                 You are receiving this email because you are subscribed to the
                 newsletter.
               </Text>
-              <Link
-                href="https://www.deepshaswat.com/unsubscribe"
-                style={footerLink}
-              >
+              <Link href={unsubscribeUrl} style={footerLink}>
                 Unsubscribe from emails like this
               </Link>
             </Section>

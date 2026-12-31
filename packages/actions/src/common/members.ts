@@ -50,3 +50,20 @@ export async function saveMember(member: NewMember) {
     throw error;
   }
 }
+
+export async function removeSubscriber(email: string): Promise<void> {
+  const member = await prisma.member.findFirst({
+    where: { email: { in: [email, email.toLowerCase()] } },
+  });
+  if (!member || member.unsubscribed) return;
+  await prisma.member.update({
+    where: { id: member.id },
+    data: { unsubscribed: true },
+  });
+  if (member.resendContactId) {
+    await updateContactAudience({
+      id: member.resendContactId,
+      unsubscribed: true,
+    });
+  }
+}

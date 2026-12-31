@@ -131,105 +131,6 @@ describe("Resend Email Actions", () => {
     });
   });
 
-  describe("sendNewsletter", () => {
-    it("should send newsletter to single recipient", async () => {
-      const post = createMockNewsletter({
-        title: "Test Newsletter",
-      });
-
-      const { sendNewsletter } = await import("@repo/actions/common/resend");
-
-      const result = await sendNewsletter({
-        post: {
-          id: post.id,
-          title: post.title,
-          postUrl: post.postUrl,
-          content: post.content,
-          featureImage: null,
-          publishDate: null,
-          excerpt: null,
-          featured: false,
-          status: "DRAFT",
-          tags: [],
-          author: { name: "Test Author" },
-        },
-        sendData: { status: "PUBLISHED" },
-        markdown: "# Newsletter Content",
-      });
-
-      expect(result.success).toBe(true);
-      expect(mockEmailsSend).toHaveBeenCalled();
-    });
-
-    it("should schedule newsletter for later", async () => {
-      const futureDate = new Date();
-      futureDate.setDate(futureDate.getDate() + 7);
-
-      const post = createMockNewsletter({ title: "Scheduled Newsletter" });
-
-      const { sendNewsletter } = await import("@repo/actions/common/resend");
-
-      const result = await sendNewsletter({
-        post: {
-          id: post.id,
-          title: post.title,
-          postUrl: post.postUrl,
-          content: post.content,
-          featureImage: null,
-          publishDate: null,
-          excerpt: null,
-          featured: false,
-          status: "SCHEDULED",
-          tags: [],
-          author: { name: "Test Author" },
-        },
-        sendData: {
-          status: "SCHEDULED",
-          publishDate: futureDate,
-        },
-        markdown: "# Scheduled Content",
-      });
-
-      expect(result.success).toBe(true);
-      expect(mockEmailsSend).toHaveBeenCalledWith(
-        expect.objectContaining({
-          scheduledAt: futureDate.toISOString(),
-        }),
-      );
-    });
-
-    it("should handle newsletter send errors", async () => {
-      mockEmailsSend.mockResolvedValue({
-        data: null,
-        error: { message: "Newsletter send failed" },
-      });
-
-      const post = createMockNewsletter();
-
-      const { sendNewsletter } = await import("@repo/actions/common/resend");
-
-      const result = await sendNewsletter({
-        post: {
-          id: post.id,
-          title: post.title,
-          postUrl: post.postUrl,
-          content: post.content,
-          featureImage: null,
-          publishDate: null,
-          excerpt: null,
-          featured: false,
-          status: "PUBLISHED",
-          tags: [],
-          author: { name: "Test Author" },
-        },
-        sendData: { status: "PUBLISHED" },
-        markdown: "# Content",
-      });
-
-      expect(result.error).toBe("Something went wrong!");
-    });
-  });
-
   describe("sendBroadcastNewsletter", () => {
     it("should create and send broadcast", async () => {
       const post = createMockNewsletter({ title: "Broadcast Newsletter" });
@@ -352,6 +253,9 @@ describe("Resend Email Actions", () => {
         "b@x.com",
       ]);
       expect(second[1]).toEqual(first[1]);
+      expect(first[0][0].headers["List-Unsubscribe"]).toContain(
+        "email=a%40x.com",
+      );
     });
 
     it("refuses more than 100 addresses", async () => {

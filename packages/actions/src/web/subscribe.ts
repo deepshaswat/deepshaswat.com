@@ -3,10 +3,8 @@
 // Public: the newsletter forms call these without a sign-in. They return no
 // member data, so nobody can look up who is on the list.
 import * as z from "zod";
-import prisma from "@repo/db/client";
-import { saveMember } from "../common/members";
+import { removeSubscriber, saveMember } from "../common/members";
 import { checkRateLimit, getClientIp } from "../common/rate-limit";
-import { updateContactAudience } from "../common/resend";
 
 const Email = z.string().trim().email().max(254);
 const Subscriber = z.object({
@@ -38,18 +36,6 @@ export async function unsubscribeMember(
 ): Promise<{ success: true }> {
   const address = Email.parse(email);
   await limitPerIp("unsubscribe");
-  const member = await prisma.member.findUnique({ where: { email: address } });
-  if (member && !member.unsubscribed) {
-    await prisma.member.update({
-      where: { id: member.id },
-      data: { unsubscribed: true },
-    });
-    if (member.resendContactId) {
-      await updateContactAudience({
-        id: member.resendContactId,
-        unsubscribed: true,
-      });
-    }
-  }
+  await removeSubscriber(address);
   return { success: true };
 }

@@ -15,8 +15,12 @@ import { Button } from "../../ui/button";
 import { Input } from "../../ui/input";
 import { Alert, AlertDescription, AlertTitle } from "../../ui/alert";
 
-export function NewsletterUnsubscribe() {
-  const [email, setEmail] = useState("");
+export function NewsletterUnsubscribe({
+  email: known = "",
+}: {
+  email?: string;
+}) {
+  const [email, setEmail] = useState(known);
   const [status, setStatus] = useState<
     "idle" | "loading" | "success" | "error"
   >("idle");
