@@ -27,14 +27,18 @@ export function Uses() {
         <ul className="list-disc mb-12">
           {category.items.map((item, iIndex) => (
             <li className="ml-10" key={iIndex}>
-              <a
-                className="text-neutral-200 hover:text-neutral-300 text-sm underline underline-offset-4"
-                href={item.url}
-                rel="noopener"
-                target="_blank"
-              >
-                {item.title}
-              </a>
+              {item.url ? (
+                <a
+                  className="text-neutral-200 hover:text-neutral-300 text-sm underline underline-offset-4"
+                  href={item.url}
+                  rel="noopener"
+                  target="_blank"
+                >
+                  {item.title}
+                </a>
+              ) : (
+                <span className="text-neutral-200 text-sm">{item.title}</span>
+              )}
               <span> - </span>
               <span
                 className="text-sm underline-links text-neutral-400"

@@ -1,13 +1,13 @@
 export interface Project {
   name: string;
   description: string;
-  url: string;
-  stats?: string;
-  icon?: string;
+  // Left out once a project is stopped and its site is gone
+  url?: string;
 }
 
 export interface FeaturedProject extends Project {
-  stats: string;
+  url: string;
+  stats?: string;
   icon: string;
 }
 
@@ -19,31 +19,18 @@ export interface ProjectsByYear {
 const featuredProjects: FeaturedProject[] = [
   {
     name: "UseMoney AI",
-    description: "AI copilot for retail investors",
+    description:
+      "US and Indian companies and funds, in plain words, with sources. Never advice.",
     url: "https://usemoney.ai",
-    stats: "20,000+ STOCKS, MFS & ETFS LISTED",
+    stats: "21,000+ US AND INDIAN STOCKS & FUNDS COVERED",
     icon: "chart-candlestick",
   },
   {
-    name: "Naviya.school",
-    description: "Personalized AI Tutor for Students",
-    url: "https://naviya.school",
-    stats: "1000+ COURSES CREATED",
-    icon: "graduation-cap",
-  },
-  // {
-  //   name: "VibeCreation",
-  //   description: "Content Engine for Creators & Brands",
-  //   url: "https://vibecreation.ai",
-  //   stats: "100+ CONTENT CREATED",
-  //   icon: "clapperboard",
-  // },
-  {
-    name: "Ship.build",
-    description: "AI DevOps for Everything after Code",
-    url: "https://ship.build",
-    stats: "100+ PROJECTS",
-    icon: "ship",
+    name: "OpenRedo",
+    description:
+      "The open-source video editor. Record, edit, and redo only what changed.",
+    url: "https://openredo.com",
+    icon: "clapperboard",
   },
   {
     name: "RateCreator",
@@ -56,11 +43,23 @@ const featuredProjects: FeaturedProject[] = [
 
 const allProjects: ProjectsByYear[] = [
   {
+    year: "2027",
+    projects: [
+      {
+        name: "OpenRedo",
+        description:
+          "The open-source video editor. Record, edit, and redo only what changed.",
+        url: "https://openredo.com",
+      },
+    ],
+  },
+  {
     year: "2026",
     projects: [
       {
         name: "UseMoney AI",
-        description: "AI copilot for Retail Investors",
+        description:
+          "US and Indian companies and funds, in plain words, with sources. Never advice.",
         url: "https://usemoney.ai",
       },
     ],
@@ -70,18 +69,15 @@ const allProjects: ProjectsByYear[] = [
     projects: [
       {
         name: "Ship.build",
-        description: "AI DevOps for Everything after Code",
-        url: "https://ship.build",
+        description: "AI DevOps for Everything after Code (discontinued)",
       },
       {
         name: "Naviya.school",
-        description: "Personalized AI Tutor for Students",
-        url: "https://naviya.school",
+        description: "Personalized AI Tutor for Students (discontinued)",
       },
       {
         name: "VibeCreation",
-        description: "Content Engine for Creators & Brands",
-        url: "https://vibecreation.ai",
+        description: "Content Engine for Creators & Brands (discontinued)",
       },
     ],
   },

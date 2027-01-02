@@ -9,10 +9,8 @@ import {
   Mail,
   Send,
   Calendar,
-  Sailboat,
   Star,
   Clapperboard,
-  GraduationCap,
   CandlestickChart,
 } from "lucide-react";
 import { Button } from "../../ui/button";
@@ -26,7 +24,7 @@ interface LinkData {
 function LinksComponent() {
   const companyLinks: LinkData[] = [
     {
-      title: "UseMoney AI - Copilot for Retail Investors",
+      title: "UseMoney AI - Stocks in plain words",
       url: "https://usemoney.ai/",
       icon: <CandlestickChart className="h-5 w-5" />,
     },
@@ -38,24 +36,14 @@ function LinksComponent() {
   ];
   const links: LinkData[] = [
     {
-      title: "Naviya - Personalized AI Tutor for Students",
-      url: "https://naviya.school/",
-      icon: <GraduationCap className="h-5 w-5" />,
-    },
-    {
-      title: "Ship.build - AI DevOps for Everything after Code",
-      url: "https://ship.build/",
-      icon: <Sailboat className="h-5 w-5" />,
+      title: "OpenRedo - The open-source video editor",
+      url: "https://openredo.com/",
+      icon: <Clapperboard className="h-5 w-5" />,
     },
     {
       title: "RateCreator - Discover & Review Content Creators",
       url: "https://ratecreator.com/",
       icon: <Star className="h-5 w-5" />,
-    },
-    {
-      title: "VibeCreation - Content Engine for Creators & Brands",
-      url: "https://vibecreation.ai/",
-      icon: <Clapperboard className="h-5 w-5" />,
     },
   ];
 
@@ -139,8 +127,10 @@ function LinksComponent() {
               <p className="pb-4 text-neutral-400 leading-relaxed tracking-wide">
                 I&apos;m the{" "}
                 <strong className="text-neutral-200">Founder,</strong> at{" "}
-                <strong className="text-neutral-200">UseMoney AI.</strong>{" "}
-                Before that, I was a{" "}
+                <strong className="text-neutral-200">UseMoney AI</strong>, and
+                I&apos;m building{" "}
+                <strong className="text-neutral-200">OpenRedo</strong>, an
+                open-source video editor. Before that, I was a{" "}
                 <strong className="text-neutral-200">
                   Senior Staff Software Engineer
                 </strong>{" "}
@@ -189,7 +179,7 @@ function LinksComponent() {
                   target="_blank"
                 >
                   <Button
-                    className="w-full bg-gray-800 hover:bg-gray-700 text-white border border-gray-700 h-12"
+                    className="w-full bg-gray-800 hover:bg-gray-700 text-white border border-gray-700 h-auto min-h-12 whitespace-normal"
                     variant="secondary"
                   >
                     <div className="flex items-center justify-center space-x-2">
@@ -213,7 +203,7 @@ function LinksComponent() {
                   target="_blank"
                 >
                   <Button
-                    className="w-full bg-gray-800 hover:bg-gray-700 text-white border border-gray-700 h-12"
+                    className="w-full bg-gray-800 hover:bg-gray-700 text-white border border-gray-700 h-auto min-h-12 whitespace-normal"
                     variant="secondary"
                   >
                     <div className="flex items-center justify-center space-x-2">
@@ -239,7 +229,7 @@ function LinksComponent() {
                   target="_blank"
                 >
                   <Button
-                    className="w-full bg-gray-800 hover:bg-gray-700 text-white border border-gray-700 h-12"
+                    className="w-full bg-gray-800 hover:bg-gray-700 text-white border border-gray-700 h-auto min-h-12 whitespace-normal"
                     variant="secondary"
                   >
                     <div className="flex items-center justify-center space-x-2">

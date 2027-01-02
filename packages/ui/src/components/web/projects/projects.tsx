@@ -1,16 +1,13 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import {
-  Loader2,
-  CandlestickChart,
-  GraduationCap,
-  Clapperboard,
-  Star,
-  Ship,
-} from "lucide-react";
+import { Loader2, CandlestickChart, Clapperboard, Star } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
-import { featuredProjects, allProjects } from "@repo/store";
+import {
+  featuredProjects,
+  allProjects,
+  type FeaturedProject,
+} from "@repo/store";
 import { Base } from "../posts/base-static";
 
 const pageConfig = {
@@ -21,20 +18,12 @@ const pageConfig = {
 
 const iconMap: Record<string, React.ReactNode> = {
   "chart-candlestick": <CandlestickChart className="size-8" />,
-  "graduation-cap": <GraduationCap className="size-8" />,
   clapperboard: <Clapperboard className="size-8" />,
   star: <Star className="size-8" />,
-  ship: <Ship className="size-8" />,
 };
 
 interface FeaturedProjectCardProps {
-  project: {
-    name: string;
-    description: string;
-    url: string;
-    stats: string;
-    icon: string;
-  };
+  project: FeaturedProject;
 }
 
 function FeaturedProjectCard({ project }: FeaturedProjectCardProps) {
@@ -80,9 +69,11 @@ function FeaturedProjectCard({ project }: FeaturedProjectCardProps) {
         <p className="mb-4 flex-grow text-sm text-neutral-400">
           {project.description}
         </p>
-        <p className="text-xs font-medium tracking-wide text-neutral-500">
-          {project.stats}
-        </p>
+        {project.stats ? (
+          <p className="text-xs font-medium tracking-wide text-neutral-500">
+            {project.stats}
+          </p>
+        ) : null}
       </div>
     </a>
   );
@@ -103,7 +94,7 @@ export function Projects() {
         <h2 className="mb-8 text-2xl font-bold text-primary">
           Featured Projects
         </h2>
-        <div className="grid grid-cols-1 gap-0 md:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-0 md:grid-cols-2 lg:grid-cols-3">
           {featuredProjects.map((project) => (
             <FeaturedProjectCard key={project.name} project={project} />
           ))}
@@ -124,14 +115,20 @@ export function Projects() {
             <ul className="mb-8 list-disc">
               {yearGroup.projects.map((project, pIndex) => (
                 <li className="ml-10" key={pIndex}>
-                  <a
-                    className="text-sm text-neutral-200 underline underline-offset-4 hover:text-neutral-300"
-                    href={project.url}
-                    rel="noopener noreferrer"
-                    target="_blank"
-                  >
-                    {project.name}
-                  </a>
+                  {project.url ? (
+                    <a
+                      className="text-sm text-neutral-200 underline underline-offset-4 hover:text-neutral-300"
+                      href={project.url}
+                      rel="noopener noreferrer"
+                      target="_blank"
+                    >
+                      {project.name}
+                    </a>
+                  ) : (
+                    <span className="text-sm text-neutral-200">
+                      {project.name}
+                    </span>
+                  )}
                   {project.description ? (
                     <>
                       <span className="text-neutral-400"> - </span>
